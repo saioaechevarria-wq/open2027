@@ -327,6 +327,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 /* ---------- Conexión con Firebase (sustituye a la plataforma de Claude) ---------- */
 window.FB_CONFIG = {"apiKey":"AIzaSyA41AV_CGRA1boQI8QtlZA0Ms9r6Lc8t94","authDomain":"open2027-mai-adri.firebaseapp.com","projectId":"open2027-mai-adri","storageBucket":"open2027-mai-adri.firebasestorage.app","messagingSenderId":"435484594729","appId":"1:435484594729:web:1d325fd86f7c2277a48238"};
 window.PAREJA = 'mai-adri-42324cec8e3c121d';
+window.RECAPTCHA = '6Lc90kEuAAAAAHom0uyM5bmepC70q8X19e-QZv0U';
 window.VAPID = 'BOGW0JU6uQCMjY0vl8lwpwCksw3SxiPGb3so4uzGO9qDhW9FrsUNRbnRMk52pIT83N24d2hkGyZKEfjh9tu29_c';
 function pantalla(html){let d=document.getElementById('login');if(!d){d=document.createElement('div');d.id='login';d.style.cssText='position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px;background:#07020f radial-gradient(90% 60% at 50% 0%,rgba(255,45,85,.4),transparent 60%);color:#fff;text-align:center;font-family:Poppins,system-ui,sans-serif';document.body.appendChild(d)}d.innerHTML=html;return d}
 function pedirLogin(auth,au){const d=pantalla('<div style="max-width:340px"><img src="icon-192.png" alt="" style="width:120px;border-radius:24px;box-shadow:0 0 30px #ff2d55"><h1 style="font:900 30px Montserrat,sans-serif;margin:18px 0 6px;text-shadow:0 0 16px #ff2d55">RUMBO AL OPEN 2027</h1><p style="color:#c3a9d8;margin:0 0 22px">Entra una vez con tu cuenta de Google y la primera vez eliges si eres Mai o Adri.</p><button id="g-in" style="min-height:56px;width:100%;border:0;border-radius:12px;background:linear-gradient(90deg,#ff2d55,#b44dff);color:#fff;font:800 17px Montserrat,sans-serif;box-shadow:0 0 18px #ff2d55">Entrar con Google</button><p id="g-err" style="color:#ffb36b;font-size:13px;min-height:18px;margin-top:12px"></p></div>');
@@ -355,6 +356,7 @@ function mostrarNoAutorizado(em,auth,au){const d=pantalla('<div style="max-width
       if(!window.FB_CONFIG)return null;
       const [{initializeApp},au,fs,ai]=await Promise.all([import(U('app')),import(U('auth')),import(U('firestore')),import(U('ai')).catch(()=>null)]);
       const app=initializeApp(window.FB_CONFIG);
+      if(window.RECAPTCHA){try{const ac=await import(U('app-check'));ac.initializeAppCheck(app,{provider:new ac.ReCaptchaV3Provider(window.RECAPTCHA),isTokenAutoRefreshEnabled:true})}catch(e){console.warn('AppCheck',e)}}
       const auth=au.getAuth(app);
       try{await au.setPersistence(auth,au.indexedDBLocalPersistence)}catch(e){}
       try{await au.getRedirectResult(auth)}catch(e){}

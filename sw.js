@@ -12,4 +12,4 @@ self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
  if(/open2027\.json|parejas\.json|frases\.json/.test(u.pathname)){e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));return}
  const fresco=e.request.mode==='navigate'||/\.html$|\/$/.test(u.pathname);
- e.respondWith(fetch(fresco?new Request(e.request,{cache:'no-cache'}):e.request).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('index.html'))))});
+ e.respondWith(fetch(fresco?u.href:e.request,fresco?{cache:'no-cache',credentials:'same-origin'}:undefined).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('index.html'))))});

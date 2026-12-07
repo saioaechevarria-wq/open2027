@@ -348,7 +348,7 @@ function quitarLogin(){const d=document.getElementById('login');if(d)d.remove()}
 function mostrarNoAutorizado(em,auth,au){const d=pantalla('<div style="max-width:340px"><h1 style="font:900 26px Montserrat,sans-serif">Esta app es solo para Mai y Adri</h1><p style="color:#c3a9d8">Has entrado como <b>'+em.replace(/[<>&"]/g,'')+'</b>, y Mai y Adri ya tienen su cuenta unida. Entra con la cuenta de Google de Mai o de Adri.</p><button id="g-out" style="min-height:50px;width:100%;border:0;border-radius:12px;background:#ff2d55;color:#fff;font:800 16px Montserrat,sans-serif">Cambiar de cuenta</button></div>');d.querySelector('#g-out').onclick=async()=>{await au.signOut(auth);location.reload()}}
 (function(){
   const V='12.19.0', U=n=>`https://www.gstatic.com/firebasejs/${V}/firebase-${n}.js`;
-  const MODELOS=['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest'];
+  const MODELOS=['gemini-flash-latest','gemini-flash-lite-latest','gemini-3-flash-preview','gemini-2.5-flash-lite'];
   let listo=null;
   function iniciar(){
     if(listo)return listo;
@@ -417,7 +417,7 @@ function mostrarNoAutorizado(em,auth,au){const d=pantalla('<div style="max-width
     let bueno=null;
     async function conModelo(fn){
       const lista=bueno?[bueno,...MODELOS.filter(m=>m!==bueno)]:MODELOS;let ult;
-      for(const m of lista){try{const r=await fn(m);bueno=m;return r}catch(e){ult=e;const msg=String(e&&e.message||'');if(!/not found|404|unsupported|is not available|NOT_FOUND/i.test(msg))break}}
+      for(const m of lista){try{const r=await fn(m);bueno=m;return r}catch(e){ult=e;const msg=String(e&&e.message||'');if(!/not found|404|unsupported|is not available|no longer available|NOT_FOUND|429|overloaded|503|UNAVAILABLE|RESOURCE_EXHAUSTED|timeout/i.test(msg))break}}
       const msg=String(ult&&ult.message||'');throw{code:/429|quota|RESOURCE_EXHAUSTED/i.test(msg)?'rate_limited':/App Check/i.test(msg)?'IA bloqueada por App Check':'unavailable',message:msg};
     }
     async function partes(texto,imgs){const p=[{text:texto}];for(const b of (imgs||[]))p.push({inlineData:{mimeType:b.type||'image/jpeg',data:await b64(b)}});return p}

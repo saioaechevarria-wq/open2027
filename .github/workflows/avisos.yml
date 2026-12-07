@@ -1,7 +1,8 @@
 name: Avisos de Lauri
 on:
   schedule:
-    - cron: '15 7 * * *'   # 08:15 en Bilbao (hora de invierno). GitHub puede retrasarlo un rato.
+    - cron: '0 8 * * *'   # 09:00 en Bilbao en invierno
+    - cron: '0 7 * * *'   # 09:00 en Bilbao en verano (solo se usa la que toque)
   push:
     branches: [main]
     paths: ['open2027.json', 'parejas.json']
@@ -20,20 +21,27 @@ jobs:
       - name: Qué ha cambiado
         id: c
         run: echo "files=$(git diff --name-only HEAD^ HEAD 2>/dev/null | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+      - name: ¿Es la ejecución de las 9:00 en Bilbao?
+        id: hora
+        run: |
+          OFF=$(TZ=Europe/Madrid date +%z | cut -c2-3 | sed 's/^0//')
+          ESPERADA=$((9 - OFF))
+          if [ "${{ github.event_name }}" != "schedule" ] || [ "${{ github.event.schedule }}" = "0 $ESPERADA * * *" ]; then echo "toca=si" >> "$GITHUB_OUTPUT"; else echo "toca=no" >> "$GITHUB_OUTPUT"; fi
       - name: Enviar
+        if: steps.hora.outputs.toca == 'si'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           MODO: ${{ github.event_name == 'push' && 'cambios' || 'frase' }}
           CAMBIADOS: ${{ steps.c.outputs.files }}
         run: node avisos/enviar.mjs
       - name: Copia de seguridad semanal (lunes)
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: steps.hora.outputs.toca == 'si' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           if [ "$(date -u +%u)" = "1" ]; then node avisos/copia.mjs; fi
       - name: Latido semanal (evita que GitHub apague los avisos por inactividad)
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' && steps.hora.outputs.toca == 'si'
         run: |
           if [ "$(date -u +%u)" = "1" ]; then
             date -u +%F > avisos/latido.txt

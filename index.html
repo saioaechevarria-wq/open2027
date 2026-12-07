@@ -488,7 +488,7 @@ const LIB=[
  ['db_snatch','DB snatch','Mancuerna y KB','dumbbell','peso'],['db_thruster','DB thrusters','Mancuerna y KB','dumbbell','peso'],['db_hang_clean_to_overhead','DB hang clean-to-overhead','Mancuerna y KB','dumbbell','peso'],['db_overhead_lunge','DB overhead lunge','Mancuerna y KB','dumbbell','peso'],
  ['db_bench','Press banca mancuernas','Mancuerna y KB','dumbbell','peso'],['db_row','Remo con mancuerna','Mancuerna y KB','dumbbell','peso'],['bicep_curl','Curl de bíceps','Mancuerna y KB','dumbbell','peso'],['db_shoulder_press','Press hombro mancuernas','Mancuerna y KB','dumbbell','peso'],
  ['kb_swing','Kettlebell swings','Mancuerna y KB','kettlebell','peso'],['goblet_squat','Goblet squat','Mancuerna y KB','kettlebell','peso'],['wall_ball','Wall balls','Mancuerna y KB','ball','peso'],['med_ball_clean','Med-ball cleans','Mancuerna y KB','ball','peso'],
- ['row','Remo (ergómetro)','Cardio','rower','cardio'],['bike','Bike / Assault bike','Cardio','bike','cardio'],['ski','SkiErg','Cardio','ski','cardio'],['run','Carrera','Cardio','run','cardio'],
+ ['row','Remo (ergómetro)','Cardio','rower','cardio'],['ski','SkiErg','Cardio','ski','cardio'],['echo_bike','Echo bike','Cardio','bike','cardio'],['assault_bike','Assault bike','Cardio','bike','cardio'],['bike','Bici (estática / spinning)','Cardio','bike','cardio'],['treadmill','Cinta de correr','Cardio','run','cardio'],['run','Carrera (fuera)','Cardio','run','cardio'],['elliptical','Elíptica','Cardio','run','cardio'],
  ['leg_press','Prensa','Máquinas','machine','peso'],['lat_pulldown','Jalón al pecho','Máquinas','machine','peso'],['cable_row','Remo en polea','Máquinas','machine','peso'],['leg_curl','Curl femoral','Máquinas','machine','peso'],['leg_extension','Extensión de cuádriceps','Máquinas','machine','peso'],['triceps_pushdown','Tríceps en polea','Máquinas','machine','peso'],['calf_raise','Gemelos','Máquinas','machine','peso'],
  ['sit_up','Abdominales (sit-ups)','Core','core','reps'],['ghd_sit_up','GHD sit-ups','Core','core','reps'],['hollow_hold','Hollow hold (seg)','Core','core','reps'],['plank','Plancha (seg)','Core','core','reps'],
 ];
@@ -919,7 +919,7 @@ const R_POOL={
  gim:[['pull_up',[6,8,10,12]],['toes_to_bar',[8,10,12]],['burpee',[8,10,12,15]],['box_jump',[10,12,15]],['push_up',[10,12,15]],['air_squat',[15,20,25]],['chest_to_bar',[5,6,8]],['wall_walk',[3,4,5]],['bar_facing_burpee',[6,8,10]],['burpee_box_jump_over',[6,8,10]],['sit_up',[15,20]]],
  bar:[['thruster',[6,8,10,12]],['deadlift',[6,8,10,12]],['clean',[4,5,6,8]],['power_snatch',[4,5,6,8]],['overhead_squat',[6,8,10]],['push_press',[6,8,10]],['front_squat',[6,8,10]],['ground_to_overhead',[6,8,10]]],
  db:[['db_snatch',[10,12,16]],['db_thruster',[8,10,12]],['db_hang_clean_to_overhead',[8,10,12]],['db_overhead_lunge',[8,10,12]],['wall_ball',[10,15,20]],['kb_swing',[12,15,20]]],
- mono:[['row',['10 cal','12 cal','15 cal']],['bike',['10 cal','12 cal','15 cal']],['ski',['10 cal','12 cal']],['double_under',[30,40,50]],['run',['200 m','400 m']]]
+ mono:[['row',['10 cal','12 cal','15 cal']],['echo_bike',['8 cal','10 cal','12 cal']],['assault_bike',['8 cal','10 cal','12 cal']],['ski',['10 cal','12 cal']],['double_under',[30,40,50]],['run',['200 m','400 m']]]
 };
 const R_RM={thruster:'thruster',deadlift:'deadlift',clean:'clean',power_snatch:'snatch',overhead_squat:'snatch',push_press:'strict_press',front_squat:'front_squat',ground_to_overhead:'clean_and_jerk'};
 const pick=a=>a[Math.floor(Math.random()*a.length)];

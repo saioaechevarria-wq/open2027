@@ -327,6 +327,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 /* ---------- Conexión con Firebase (sustituye a la plataforma de Claude) ---------- */
 window.FB_CONFIG = {"apiKey":"AIzaSyA41AV_CGRA1boQI8QtlZA0Ms9r6Lc8t94","authDomain":"open2027-mai-adri.firebaseapp.com","projectId":"open2027-mai-adri","storageBucket":"open2027-mai-adri.firebasestorage.app","messagingSenderId":"435484594729","appId":"1:435484594729:web:1d325fd86f7c2277a48238"};
 window.PAREJA = 'mai-adri-42324cec8e3c121d';
+window.VAPID = 'BOGW0JU6uQCMjY0vl8lwpwCksw3SxiPGb3so4uzGO9qDhW9FrsUNRbnRMk52pIT83N24d2hkGyZKEfjh9tu29_c';
 function pantalla(html){let d=document.getElementById('login');if(!d){d=document.createElement('div');d.id='login';d.style.cssText='position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px;background:#07020f radial-gradient(90% 60% at 50% 0%,rgba(255,45,85,.4),transparent 60%);color:#fff;text-align:center;font-family:Poppins,system-ui,sans-serif';document.body.appendChild(d)}d.innerHTML=html;return d}
 function pedirLogin(auth,au){const d=pantalla('<div style="max-width:340px"><img src="icon-192.png" alt="" style="width:120px;border-radius:24px;box-shadow:0 0 30px #ff2d55"><h1 style="font:900 30px Montserrat,sans-serif;margin:18px 0 6px;text-shadow:0 0 16px #ff2d55">RUMBO AL OPEN 2027</h1><p style="color:#c3a9d8;margin:0 0 22px">Entra una vez con tu cuenta de Google y la primera vez eliges si eres Mai o Adri.</p><button id="g-in" style="min-height:56px;width:100%;border:0;border-radius:12px;background:linear-gradient(90deg,#ff2d55,#b44dff);color:#fff;font:800 17px Montserrat,sans-serif;box-shadow:0 0 18px #ff2d55">Entrar con Google</button><p id="g-err" style="color:#ffb36b;font-size:13px;min-height:18px;margin-top:12px"></p></div>');
   d.querySelector('#g-in').onclick=async()=>{const pr=new au.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});try{await au.signInWithPopup(auth,pr)}catch(e){if(/popup|cancel|blocked|operation-not-supported/i.test(e.code||'')){try{await au.signInWithRedirect(auth,pr)}catch(e2){d.querySelector('#g-err').textContent='No se ha podido entrar: '+(e2.code||e2.message)}}else d.querySelector('#g-err').textContent='No se ha podido entrar: '+(e.code||e.message)}}}
@@ -363,10 +364,26 @@ function mostrarNoAutorizado(em,auth,au){const d=pantalla('<div style="max-width
       const quien=await reclamar(db,fs,user,auth,au);
       if(!quien)return null;
       try{if(localStorage.getItem('open27_me')!==JSON.stringify(quien)){localStorage.setItem('open27_me',JSON.stringify(quien));location.reload();return null}}catch(e){}
-      return {app,fs,db,ai};
+      return {app,fs,db,ai,user,quien};
     })().catch(e=>{console.warn('Firebase',e);return null});
     return listo;
   }
+  window.activarAvisos=async function(){
+    const ios=/iphone|ipad|ipod/i.test(navigator.userAgent), inst=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+    if(ios&&!inst)throw new Error('ios-instalar');
+    if(!('Notification' in window)||!('serviceWorker' in navigator))throw new Error('no-soportado');
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted')throw new Error('denegado');
+    const x=await iniciar();if(!x)throw new Error('sin-conexion');
+    const m=await import(U('messaging'));
+    if(m.isSupported&&!(await m.isSupported()))throw new Error('no-soportado');
+    const reg=await navigator.serviceWorker.ready;
+    const token=await m.getToken(m.getMessaging(x.app),{vapidKey:window.VAPID,serviceWorkerRegistration:reg});
+    if(!token)throw new Error('sin-token');
+    await x.fs.setDoc(x.fs.doc(x.db,'parejas',window.PAREJA,'avisos',x.user.uid),{token,quien:x.quien,ts:Date.now(),ua:navigator.userAgent.slice(0,120)});
+    try{localStorage.setItem('open27_avisos','1')}catch(e){}
+    return true;
+  };
   const base=p=>`parejas/${window.PAREJA}/${p}`;
   const docSnap=s=>({id:s.id,exists:s.exists(),data:()=>s.exists()?s.data():undefined,metadata:s.metadata});
   const qSnap=q=>({docs:q.docs.map(docSnap),size:q.size,empty:q.empty,metadata:q.metadata,docChanges:()=>q.docChanges().map(c=>({type:c.type,doc:docSnap(c.doc),oldIndex:c.oldIndex,newIndex:c.newIndex}))});
@@ -830,7 +847,7 @@ function vHoy(){
     ${hechaP?'<p style="color:var(--ok)"><b>Hecho esta semana ✓</b></p>':''}<button class="btn pri" data-act="log" data-tipo="pareja" data-titulo="Pareja: ${esc(pw.t)}">Registrar WOD en pareja (+${PTS.pareja} a cada uno)</button></div>`;
   const seen=LS.get('open27_seen_'+w,0), nov=S.logs.filter(l=>l.quien===o&&l.ts>seen).sort((a,b)=>b.ts-a.ts);
   const novCard=nov.length?`<div class="card" style="border-color:${P[o].c}"><h2>Novedades de ${P[o].n}</h2><ul class="list">${nov.slice(0,5).map(l=>`<li><b>${esc(l.titulo)}</b> <span class="small">${esc(l.fecha)}</span> ${resTxt(l)}${l.foto?' 📸':''}${l.rpe?` <span class="small">· esfuerzo ${esc(l.rpe)}</span>`:''}${l.molestia?`<div class="warn small">⚠️ Molestia: ${esc(l.molestia)}</div>`:''}${cmts(l)}<button class="btn sm" data-cmt="${esc(l.id)}" style="margin-top:6px">💬 Comentar</button></li>`).join('')}</ul><button class="btn sm" data-act="visto">Visto</button></div>`:'';
-  return `${hero}<div class="card" style="border-color:var(--gold)"><h2>Frase del día</h2>${lauri(esc(fraseHoy()))}</div>${novCard}${pre}${faseCard}<div class="card"><h2>Hoy, ${DIAS[di].toLowerCase()} ${d.getDate()}</h2>
+  return `${hero}<div class="card" style="border-color:var(--gold)"><h2>Frase del día</h2>${lauri(esc(fraseHoy()))}${window.activarAvisos&&!LS.get('open27_avisos',null)?'<button class="btn pri" data-act="avisos" style="margin-top:10px">🔔 Recibir la frase cada mañana</button>':''}</div>${novCard}${pre}${faseCard}<div class="card"><h2>Hoy, ${DIAS[di].toLowerCase()} ${d.getDate()}</h2>
     ${plan}
     ${hechos?`<h3>Hecho hoy</h3><ul class="list">${hechos}</ul>`:''}
     <p class="small" style="margin-top:12px">${P[o].n} hoy tiene: <b>${tipoO==='box'?'box':tipoO==='gym'?'gym':'descanso'}</b>.</p></div>
@@ -1346,6 +1363,7 @@ document.addEventListener('click',async e=>{
     RND[k]=t.dataset.v;RND.wod=null;render();return}
   if(t.dataset.wod&&!a){S.openSel=t.dataset.wod;render();show('open');return}
   if(a==='back'){S.openSel=null;render();return}
+  if(a==='avisos'){t.disabled=true;window.activarAvisos().then(()=>{toast('Hecho: cada mañana te llega la frase de Lauri');render()}).catch(e=>{t.disabled=false;const m=e.message;toast(m==='ios-instalar'?'En iPhone: primero Compartir → Añadir a pantalla de inicio, y abre la app desde ese icono':m==='denegado'?'Has dicho que no a las notificaciones. Actívalas en los ajustes del móvil para esta app':m==='no-soportado'?'Este navegador no admite avisos. Prueba con la app instalada':'No se ha podido activar: '+m)});return}
   if(a==='log'){openLog({tipo:t.dataset.tipo,wod:t.dataset.wod,titulo:t.dataset.titulo,bench:t.dataset.bench});return}
   if(a==='reto'){openReto();return}
   if(a==='rm'){openRM();return}

@@ -1,5 +1,5 @@
 // Envía las notificaciones de Lauri a los móviles de Mai y Adri (Firebase Cloud Messaging).
-// MODO=frase  -> frase del día (todas las mañanas, del 14/12/2026 al 9/3/2027)
+// MODO=frase  -> frase del día (todas las mañanas, del 14/12/2026 al 30/4/2027)
 // MODO=cambios -> aviso de nuevo workout del Open o de reglas de parejas (cuando cambian los JSON)
 import admin from 'firebase-admin';
 import fs from 'node:fs';
@@ -17,7 +17,7 @@ function mensajes() {
   const dia = Math.floor((Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), hoy.getUTCDate()) - Date.UTC(2026, 11, 14)) / 864e5);
   if (MODO === 'frase') {
     const manual = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch';
-    if (!manual && (dia < 0 || hoy > new Date('2027-03-10T00:00:00Z'))) { console.log('Fuera de fechas'); return []; }
+    if (!manual && (dia < 0 || hoy >= new Date('2027-05-01T00:00:00Z'))) { console.log('Fuera de fechas'); return []; }
     const F = JSON.parse(fs.readFileSync('frases.json', 'utf8'));
     return [{ title: 'Consejo del día', body: F[Math.max(dia, 0) % F.length] }];
   }

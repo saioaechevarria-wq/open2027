@@ -1,0 +1,22 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagnóstico IA</title>
+<style>body{font:16px system-ui;background:#07020f;color:#fff;padding:18px}li{margin:8px 0}.ok{color:#5f5}.ko{color:#f66}</style></head><body>
+<h2>Diagnóstico de Lauri</h2><p>Espera unos segundos y haz captura de esta pantalla.</p><ol id="l"></ol>
+<script type="module">
+const L=document.getElementById('l');const t0=Date.now();
+const log=(txt,ok)=>{const li=document.createElement('li');li.className=ok===true?'ok':ok===false?'ko':'';li.textContent='['+((Date.now()-t0)/1000).toFixed(1)+' s] '+txt;L.appendChild(li)};
+const lim=(p,ms,n)=>Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko(new Error('sin respuesta en '+ms/1000+' s ('+n+')')),ms))]);
+log('Navegador: '+navigator.userAgent.slice(0,90));
+log('App instalada: '+(matchMedia('(display-mode: standalone)').matches||navigator.standalone?'sí':'no'));
+try{
+ const V='12.19.0',U=n=>'https://www.gstatic.com/firebasejs/'+V+'/firebase-'+n+'.js';
+ const [{initializeApp},ac,ai]=await lim(Promise.all([import(U('app')),import(U('app-check')),import(U('ai'))]),20000,'carga');
+ log('Librerías cargadas',true);
+ const app=initializeApp({"apiKey":"AIzaSyA41AV_CGRA1boQI8QtlZA0Ms9r6Lc8t94","authDomain":"open2027-mai-adri.firebaseapp.com","projectId":"open2027-mai-adri","storageBucket":"open2027-mai-adri.firebasestorage.app","messagingSenderId":"435484594729","appId":"1:435484594729:web:1d325fd86f7c2277a48238"});
+ const chk=ac.initializeAppCheck(app,{provider:new ac.ReCaptchaEnterpriseProvider('6Lc90kEuAAAAAHom0uyM5bmepC70q8X19e-QZv0U'),isTokenAutoRefreshEnabled:true});
+ try{const tk=await lim(ac.getToken(chk),20000,'App Check');log('Control de seguridad (App Check) OK',true)}catch(e){log('Control de seguridad FALLA: '+e.message,false)}
+ for(const m of ['gemini-flash-lite-latest','gemini-flash-latest']){
+  try{const model=ai.getGenerativeModel(ai.getAI(app,{backend:new ai.GoogleAIBackend()}),{model:m});const r=await lim(model.generateContent('Responde solo: hola'),25000,m);log(m+' responde: '+r.response.text().slice(0,30),true)}
+  catch(e){log(m+' FALLA: '+String(e.message).replace(/.*generateContent: /,'').slice(0,200),false)}}
+}catch(e){log('Error general: '+e.message,false)}
+log('Fin');
+</script></body></html>

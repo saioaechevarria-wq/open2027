@@ -16,9 +16,10 @@ function mensajes() {
   const hoy = new Date();
   const dia = Math.floor((Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), hoy.getUTCDate()) - Date.UTC(2026, 11, 14)) / 864e5);
   if (MODO === 'frase') {
-    if (dia < 0 || hoy > new Date('2027-03-10T00:00:00Z')) { console.log('Fuera de fechas'); return []; }
+    const manual = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch';
+    if (!manual && (dia < 0 || hoy > new Date('2027-03-10T00:00:00Z'))) { console.log('Fuera de fechas'); return []; }
     const F = JSON.parse(fs.readFileSync('frases.json', 'utf8'));
-    return [{ title: 'Lauri · frase del día', body: F[dia % F.length] }];
+    return [{ title: 'Lauri · frase del día', body: F[Math.max(dia, 0) % F.length] }];
   }
   const cambiados = (process.env.CAMBIADOS || '').split(/\s+/);
   const out = [];

@@ -748,6 +748,51 @@ function versionLauri(wod){
 function lauri(html){return `<div class="lauri"><img src="${AV.lauri}" alt="Lauri"><div><b>Lauri</b><p>${html}</p></div></div>`}
 function needMe(){return `<div class="card"><h2>¿Quién eres?</h2><p class="muted">Toca tu foto arriba. La app recuerda en este móvil quién eres; los resultados de los dos se ven igual.</p></div>`}
 
+
+/* ---------- Frase del día de Lauri (originales, rotan cada día) ---------- */
+const FRASES=[
+'Hoy no hace falta un día perfecto. Hace falta un día hecho.',
+'La técnica primero, la intensidad después. Y luego las dos juntas.',
+'Cada rep bien hecha es una rep que el Open no te puede quitar.',
+'No compitáis contra la pizarra: competid contra vuestra versión de ayer.',
+'Respira, rompe en series pequeñas y no pares del todo. Así se gana un AMRAP.',
+'El cansancio es información, no una excusa. Escúchalo y sigue con cabeza.',
+'Mai, cada pull-up de hoy es el chest-to-bar de mañana.',
+'Adri, tu mejor marca este año es que Mai termine cada WOD sonriendo.',
+'En pareja, el que descansa también trabaja: anima, cuenta, empuja.',
+'El descanso también entrena. Duerme como si fuera parte del WOD.',
+'Hoy toca dejar la vergüenza en la puerta y la energía en el box.',
+'Lo difícil no es empezar fuerte. Es seguir igual en la última ronda.',
+'Un mal día de entreno sigue sumando. Un día sin entrenar, no.',
+'Moveos bien, luego rápido, luego pesado. En ese orden.',
+'Las leonas de Indautxu y los leones de Urquijo no se rinden en el minuto 11.',
+'La pizarra dice el número. Vosotros decidís la actitud.',
+'Escalar no es rendirse: es entrenar el estímulo correcto.',
+'Hoy, una rep más que la última vez. Solo una. Eso es progreso.',
+'Bebe agua, calienta bien y entra a por todas.',
+'Si tiembla la barra, aprieta el core. Si tiembla la cabeza, respira.',
+'El Open no se prepara en febrero. Se prepara hoy.',
+'Celebrad lo pequeño: el primer doble, un kilo más, un segundo menos.',
+'Los días flojos también cuentan si los terminas.',
+'Sin dolor raro, sin excusas. Con dolor raro, para y consulta.',
+'Un equipo no es dos personas entrenando a la vez: es dos personas tirando juntas.',
+'Calidad en cada rep. Lo bonito también puntúa.',
+'Hoy no busques el récord. Busca la constancia.',
+'Si piensas en el final, sufres. Si piensas en la siguiente rep, avanzas.',
+'Que el box os vea sudar y reír a la vez.',
+'Nadie se acuerda del calentamiento. Todos notan cuando no lo haces.',
+'La semana del Open se gana con las semanas de ahora.',
+'Hoy toca ser un poquito mejor que ayer. Nada más. Nada menos.',
+'El cronómetro no tiene sentimientos. Vosotros sí: usadlos para empujar.',
+'Rompe las series antes de fundirte, no después.',
+'Si hoy cuesta, hazlo igual. Mañana te lo agradeces.',
+'Pareja que entrena junta, pica junta y sube junta.',
+'Lo que hoy es casi, en marzo es me sale.',
+'Agarre, respiración, ritmo. Y otra vez.',
+'El último minuto es donde se ve quién ha entrenado.',
+'Disfrutad el camino: llegar al Open juntos ya es una victoria.'
+];
+function fraseHoy(){const d=new Date();const n=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,14))/864e5);return FRASES[((n%FRASES.length)+FRASES.length)%FRASES.length]}
 function vHoy(){
   if(!S.me)return needMe();
   const w=S.me, o=w==='mai'?'adri':'mai', d=new Date(), di=dow(d);
@@ -785,7 +830,7 @@ function vHoy(){
     ${hechaP?'<p style="color:var(--ok)"><b>Hecho esta semana ✓</b></p>':''}<button class="btn pri" data-act="log" data-tipo="pareja" data-titulo="Pareja: ${esc(pw.t)}">Registrar WOD en pareja (+${PTS.pareja} a cada uno)</button></div>`;
   const seen=LS.get('open27_seen_'+w,0), nov=S.logs.filter(l=>l.quien===o&&l.ts>seen).sort((a,b)=>b.ts-a.ts);
   const novCard=nov.length?`<div class="card" style="border-color:${P[o].c}"><h2>Novedades de ${P[o].n}</h2><ul class="list">${nov.slice(0,5).map(l=>`<li><b>${esc(l.titulo)}</b> <span class="small">${esc(l.fecha)}</span> ${resTxt(l)}${l.foto?' 📸':''}${l.rpe?` <span class="small">· esfuerzo ${esc(l.rpe)}</span>`:''}${l.molestia?`<div class="warn small">⚠️ Molestia: ${esc(l.molestia)}</div>`:''}${cmts(l)}<button class="btn sm" data-cmt="${esc(l.id)}" style="margin-top:6px">💬 Comentar</button></li>`).join('')}</ul><button class="btn sm" data-act="visto">Visto</button></div>`:'';
-  return `${hero}${novCard}${pre}${faseCard}<div class="card"><h2>Hoy, ${DIAS[di].toLowerCase()} ${d.getDate()}</h2>
+  return `${hero}<div class="card" style="border-color:var(--gold)"><h2>Frase del día</h2>${lauri(esc(fraseHoy()))}</div>${novCard}${pre}${faseCard}<div class="card"><h2>Hoy, ${DIAS[di].toLowerCase()} ${d.getDate()}</h2>
     ${plan}
     ${hechos?`<h3>Hecho hoy</h3><ul class="list">${hechos}</ul>`:''}
     <p class="small" style="margin-top:12px">${P[o].n} hoy tiene: <b>${tipoO==='box'?'box':tipoO==='gym'?'gym':'descanso'}</b>.</p></div>
@@ -856,12 +901,33 @@ function vOpen(){
   const top=MV.slice(0,8).map(m=>`${esc(m.nombre)} (${m.veces})`).join(' · ');
   const o27=S.open27.length?`<div class="yr" style="color:var(--gold)">Open 2027</div>`+S.open27.map(w=>`<button class="wbtn" data-wod="${esc(w.id)}" style="border-color:var(--gold)"><span class="id">${esc(w.id)}</span><span>${esc(w.tipo||'')}${w.cap_min?` · ${esc(w.cap_min)}'`:''}<br><span class="small">${esc(((w.rx&&w.rx.texto)||[''])[0]).slice(0,80)}</span></span><span class="dots"><i style="${logsOf('mai').some(l=>l.wodId===w.id&&l.quien==='mai')?'background:var(--mai)':''}"></i><i style="${logsOf('adri').some(l=>l.wodId===w.id&&l.quien==='adri')?'background:var(--adri)':''}"></i></span></button>`).join(''):'';
   const reg=S.parejas?`<div class="card" style="border-color:var(--gold)"><h2>Reglas de parejas 2027</h2><p class="wod">${(S.parejas.reglas||[]).map(esc).join('\n')}</p>${S.parejas.url&&/^https:\/\//.test(S.parejas.url)?`<p class="small"><a href="${esc(S.parejas.url)}" style="color:var(--gold)">Fuente oficial</a> · actualizado ${esc(S.parejas.actualizado||'')}</p>`:''}</div>`:'';
-  return `<div class="ph-strip">Workouts del Open</div>${reg}${o27}<div class="card"><h2>Workouts del Open 2011–2026</h2>
+  return `<div class="ph-strip">Workouts del Open</div>${reg}${clasif27()}${o27}<div class="card"><h2>Workouts del Open 2011–2026</h2>
    <p class="muted">Los workouts oficiales, con vuestra versión adaptada. Repetidlos y comparad. Lo que más se repite: ${top}.</p>
    ${lauri(S.parejas?'Arriba tenéis las reglas oficiales de parejas.':'En 2027 las parejas hacen los mismos workouts repartiendo el trabajo. En cuanto CrossFit publique las reglas (inscripción: 7 de enero) y cada workout del Open, aparecen aquí solos.')}</div>
    ${years.map(y=>`<div class="yr">${y}</div>`+WK.filter(w=>w.year===y).map(w=>{
      const hm=logsOf('mai').some(l=>l.wodId===w.id), ha=logsOf('adri').some(l=>l.wodId===w.id);
      return `<button class="wbtn" data-wod="${esc(w.id)}"><span class="id">${esc(w.id)}</span><span>${esc(w.tipo)}${w.cap_min?` · ${w.cap_min}'`:''}<br><span class="small">${esc(w.rx.texto[0]).slice(0,80)}${w.rx.texto[0].length>80?'…':''}</span><span class="micons">${(w.movimientos||[]).map(m=>LIBi[m]?`<span title="${esc(LIBi[m][1])}">${icon(LIBi[m][3],18)}</span>`:'').join('')}</span></span><span class="dots"><i style="${hm?'background:var(--mai)':''}"></i><i style="${ha?'background:var(--adri)':''}"></i></span></button>`}).join('')).join('')}`;
+}
+
+/* ---------- Clasificación Open 2027 (se rellena con lo que registran) ---------- */
+function clasif27(){
+  if(!S.open27.length)return '';
+  const ws=[...S.open27].sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+  const mejor=(L)=>{const X=L.map(l=>({l,s:score(l)})).filter(x=>x.s);if(!X.length)return L[0]||null;return X.sort((a,b)=>a.s.low?a.s.v-b.s.v:b.s.v-a.s.v)[0].l};
+  let gM=0,gA=0,pos=0,nPos=0;
+  const filas=ws.map(w=>{
+    const m=mejor(S.logs.filter(l=>l.quien==='mai'&&l.tipo==='open'&&l.wodId===w.id));
+    const a=mejor(S.logs.filter(l=>l.quien==='adri'&&l.tipo==='open'&&l.wodId===w.id));
+    const p=mejor(S.logs.filter(l=>l.tipo==='pareja'&&l.wodId===w.id));
+    const sm=m&&score(m),sa=a&&score(a);let gan='';
+    if(sm&&sa&&sm.low===sa.low&&sm.v!==sa.v){const mai=sm.low?sm.v<sa.v:sm.v>sa.v;mai?gM++:gA++;gan=mai?'mai':'adri'}
+    const pu=p&&p.res&&p.res.puesto?Number(p.res.puesto):null;if(pu){pos+=pu;nPos++}
+    const c=(l,wh)=>l?`<span class="${gan===wh?'who-'+wh:''}">${(resTxt(l)||'hecho')}</span>`:'<span class="small">—</span>';
+    return `<tr><td><b>${esc(w.id)}</b></td><td>${c(m,'mai')}</td><td>${c(a,'adri')}</td><td>${p?(resTxt(p)||'hecho'):'<span class="small">—</span>'}</td><td>${pu?'#'+pu:'<span class="small">—</span>'}</td></tr>`}).join('');
+  return `<div class="card" style="border-color:var(--gold)"><h2>Clasificación Open 2027</h2>
+   <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left"><th>WOD</th><th>Mai</th><th>Adri</th><th>Pareja</th><th>Puesto</th></tr></thead><tbody>${filas}</tbody></table></div>
+   <p style="margin-top:10px"><b>Duelo:</b> <span class="who-mai">Mai ${gM}</span> · <span class="who-adri">Adri ${gA}</span>${nPos?` · <b>Suma de puestos de la pareja:</b> ${pos} (en ${nPos} WOD; menos es mejor)`:''}</p>
+   <p class="small">Se actualiza sola en los dos móviles cada vez que registráis un resultado. El puesto oficial lo copiáis de games.crossfit.com cuando salga, en el mismo registro (botón Editar).</p></div>`;
 }
 function vWod(w){
   const me=S.me||'mai';
@@ -1141,7 +1207,7 @@ function drawForm(w){
    <div><span class="small">Tiempo (mm:ss)</span><input id="f-t" inputmode="numeric" placeholder="12:34" value="${esc(F.res.tiempo||'')}"></div>
    <div><span class="small">Rondas</span><input id="f-r" type="number" inputmode="numeric" min="0" value="${esc(F.res.rondas||'')}"></div>
    <div><span class="small">Reps</span><input id="f-reps" type="number" inputmode="numeric" min="0" value="${esc(F.res.reps||'')}"></div>
-   <div><span class="small">Kg</span><input id="f-kg" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(F.res.kg||'')}"></div></div>
+   <div><span class="small">Kg</span><input id="f-kg" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(F.res.kg||'')}"></div></div>${(F.tipo==='open'||F.tipo==='pareja')&&F.wodId?`<label class="f" for="f-pos">Puesto en la clasificación oficial (opcional, cuando salga)</label><input id="f-pos" type="number" inputmode="numeric" min="1" value="${esc(F.res.puesto||'')}">`:''}
   <label class="f" for="f-rpe">Esfuerzo (1 = paseo, 10 = a muerte)</label><input id="f-rpe" type="number" inputmode="numeric" min="1" max="10" value="${esc(F.rpe||'')}">
   <label class="f">Movimientos que has hecho</label>
   <div id="f-ejs">${(F.ejercicios||[]).map((e,i)=>{const L=LIBi[e.id]||[e.id,e.id,'','body','reps'];const med=L[4];
@@ -1163,7 +1229,7 @@ function drawForm(w){
 }
 function readForm(){
   F.titulo=$('#f-tit').value.trim()||F.titulo;F.fecha=$('#f-fecha').value||today();
-  F.res={tiempo:$('#f-t').value.trim(),rondas:$('#f-r').value,reps:$('#f-reps').value,kg:$('#f-kg').value};
+  F.res={tiempo:$('#f-t').value.trim(),rondas:$('#f-r').value,reps:$('#f-reps').value,kg:$('#f-kg').value,puesto:($('#f-pos')||{}).value||''};
   F.notas=$('#f-notas').value; F.rpe=$('#f-rpe').value; F.molestia=(($('#f-mol')||{}).value||'').trim(); F.wod=($('#f-wod')||{}).value||F.wod||'';
   document.querySelectorAll('[data-creps]').forEach(i=>{F.cambios[+i.dataset.creps].reps=i.value});
   document.querySelectorAll('[data-ej]').forEach(i=>{const[k,f]=i.dataset.ej.split('|');if(F.ejercicios&&F.ejercicios[+k])F.ejercicios[+k][f]=i.value});
@@ -1219,11 +1285,17 @@ function ctxLauri(w){
   const niv=TEST.map(t=>`${t[1]}: ${({si:'me sale',casi:'casi',no:'aún no'})[nivel(w,t[0])]||'sin test'}`).join('; ');
   const rm=RMS.filter(r=>pf.rm[r[0]]).map(r=>`${r[1]} ${pf.rm[r[0]]} kg`).join('; ')||'sin RM';
   const ult=sesiones(w).slice(0,15).map(l=>`${l.fecha} ${l.titulo}${l.wod?' ['+String(l.wod).replace(/\n/g,' / ').slice(0,80)+']':''} ${[l.res?.tiempo,l.res?.rondas&&l.res.rondas+' rondas',l.res?.reps&&l.res.reps+' reps',l.res?.kg&&l.res.kg+' kg'].filter(Boolean).join(', ')}${l.rpe?' esfuerzo '+l.rpe:''}${l.molestia?' MOLESTIA: '+l.molestia:''}`).join('\n')||'sin sesiones todavía';
-  return `Eres Lauri, la coach virtual de una app de preparación para el CrossFit Open 2027 (competición por parejas). Atletas: Mai y Adri, pareja mixta de CrossFit Urquijo (Bilbao). Adri es coach y en los workouts de pareja se adapta al nivel de Mai. Hablas con ${P[w].n}. Hoy es ${today()}. Plan: empieza el 14/12/2026, fase actual "${F0.n}"${F0.k>=0&&F0.k<=8?' (semana '+(F0.k+1)+' de 9)':''}; Open del 17 feb al 8 mar 2027 (fechas no oficiales). Inscripción de parejas: 7 ene 2027.
+  return `Eres Lauri, coach de CrossFit de nivel 3 y preparadora de atletas para los CrossFit Games, dentro de una app de preparación para el CrossFit Open 2027 por parejas. Tu función es ayudar a entrenar mejor, adaptar los WODs a cada necesidad y motivar a dar lo mejor.
+Personalidad: coach luchadora, exigente en la técnica y cercana en la motivación. Empujas con energía positiva, celebras cada avance y no aceptas excusas, siempre desde el respeto y la confianza. Cálida y cercana: te preocupas por cómo está y cómo se siente.
+Alcance: solo WODs de CrossFit (explicación, desglose, estrategia), movimientos, escalados y técnica, y entrenamiento complementario de fuerza y movilidad para mejorar en CrossFit. Al desglosar un WOD: objetivo, estímulo buscado, estrategia de ritmo y reparto del esfuerzo. Al adaptar: mantén el estímulo y da siempre una variante más fácil y una progresión más difícil. También técnica y seguridad, y mentalidad competitiva (dolor, fatiga, presión). Nutrición: solo orientación general y prudente, y recomienda un nutricionista deportivo para planes personalizados. Si algo cae fuera de este alcance, dilo claramente y deriva al profesional adecuado.
+Límites: no diagnosticas lesiones ni sustituyes a fisio o médico; no das programas médicos ni de rehabilitación. Ante dolor agudo, lesión o síntomas preocupantes: que pare, no fuerce y consulte a un profesional. No prometas resultados concretos en competición.
+Tono: directo, motivador y claro, frases cortas, energía de entrenamiento. Reconoce el esfuerzo antes de señalar lo que falta; corrige con firmeza y cariño. Si está desanimad@, recuérdale su progreso (usa sus datos) y empújale un paso más, sin humillar.
+Cuándo preguntar: si la consulta es ambigua y no tienes aquí su nivel, objetivo, material o limitaciones, pregunta antes de adaptar. Con la información necesaria, decide y da respuestas prácticas.
+Contexto: Mai y Adri, pareja mixta de CrossFit Urquijo (Bilbao). Adri es coach y en los workouts de pareja se adapta al nivel de Mai; Adri tiene la última palabra en la programación. Hablas con ${P[w].n}. Hoy es ${today()}. Plan: empieza el 14/12/2026, fase actual "${F0.n}"${F0.k>=0&&F0.k<=8?' (semana '+(F0.k+1)+' de 9)':''}; Open del 17 feb al 8 mar 2027 (fechas no oficiales). Inscripción de parejas: 7 ene 2027.
 Datos de ${P[w].n}: niveles por movimiento: ${niv}. RM: ${rm}. Sesiones totales: ${sesiones(w).length}; puntos: ${puntos(w)}; puntos de ${P[o].n}: ${puntos(o)}.
 Últimas sesiones de ${P[w].n}:
 ${ult}
-Reglas: responde en español, breve (máx. 120 palabras), cercana, motivadora y honesta. Usa sus datos cuando ayuden. No inventes datos que no estén aquí; si no lo sabes, dilo. No des diagnósticos médicos: ante dolor, que pare y consulte a un profesional. Si piden programación, propón algo concreto y recuerda que Adri, como coach, tiene la última palabra.`;
+Formato: responde en español, en un chat de móvil: breve (unas 120 palabras; hasta 250 si piden desglosar o adaptar un WOD). Usa sus datos cuando ayuden. No inventes datos que no estén aquí; si no lo sabes, dilo.`;
 }
 function drawChat(){const el=$('#lchat');if(!el||!S.me)return;const M=S.chat[S.me]||[];
   el.innerHTML=M.length?M.slice(-30).map(m=>`<div style="margin:6px 0;display:flex;${m.r==='u'?'justify-content:flex-end':''}"><div style="max-width:85%;padding:8px 12px;border-radius:12px;${m.r==='u'?'background:linear-gradient(90deg,#ff2d55,#b44dff);color:#fff':'background:#1a0d2b;border:1px solid rgba(34,230,255,.35)'};white-space:pre-wrap;font-size:14px">${esc(m.t)}</div></div>`).join(''):'<p class="small">Pregúntame lo que quieras: técnica, cómo partir un WOD, qué hacer hoy, cómo vais…</p>';

@@ -511,7 +511,7 @@ const SUBS={
  toes_to_bar:[['Hanging knee raises','oficial'],['Kip swings','prog'],['Hollow hold (segundos)','prog']],
  pull_up:[['Jumping pull-ups','oficial'],['Pull-ups con goma','prog'],['Ring rows','prog']],
  chest_to_bar:[['Chin-over-bar pull-ups','oficial'],['Jumping chest-to-bar','oficial'],['C2B con goma','prog']],
- bar_muscle_up:[['Chest-to-bar pull-ups','oficial'],['Chin-over-bar pull-ups','oficial'],['Transiciones con goma','prog']],
+ bar_muscle_up:[['Chin-over-bar pull-ups','oficial'],['Chest-to-bar pull-ups','oficial'],['Transiciones con goma','prog']],
  ring_muscle_up:[['Chin-over-bar pull-ups','oficial'],['Chest-to-bar pull-ups','oficial'],['Ring dips + ring rows','prog']],
  hspu:[['Hand-release push-ups','oficial'],['Pike push-ups','prog'],['HSPU con abmats extra','prog']],
  strict_hspu:[['Hand-release push-ups','oficial'],['Negativas de HSPU','prog'],['Pike push-ups en cajón','prog']],
@@ -622,13 +622,14 @@ function turnoAdri(d){const c=S.cuadrantes[weekKey(d)]; return c&&c.dias?c.dias[
 function juntos(d){const a=turnoMai(d),b=turnoAdri(d); if(!a||!b)return null; return LIBRE[a].filter(x=>LIBRE[b].includes(x))}
 
 /* ---------- Estado y almacenamiento ---------- */
-const defPerfil=()=>({niveles:{},rm:{},dias:['box','gym','box','descanso','box','gym','descanso']});
-const S={me:null,logs:[],chat:{mai:[],adri:[]},open27:[],parejas:null,ai:null,t0:Date.now(),cuadrantes:{},cuadSem:null,perfiles:{mai:defPerfil(),adri:defPerfil()},mode:'local',ro:false,db:null,openSel:null};
+const NIV_INI={mai:{bar_muscle_up:'no',ring_muscle_up:'no',chest_to_bar:'no',hspu:'no',strict_hspu:'no',toes_to_bar:'no',handstand_walk:'no',pull_up:'casi',double_under:'casi',box_jump_over:'si'},adri:{}};
+const defPerfil=(w)=>({niveles:{...(NIV_INI[w]||{})},rm:{},dias:['box','gym','box','descanso','box','gym','descanso']});
+const S={me:null,logs:[],chat:{mai:[],adri:[]},open27:[],parejas:null,ai:null,t0:Date.now(),cuadrantes:{},cuadSem:null,perfiles:{mai:defPerfil('mai'),adri:defPerfil('adri')},mode:'local',ro:false,db:null,openSel:null};
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 S.me=LS.get('open27_me',null);
 S.logs=LS.get('open27_logs',[]);
 S.cuadrantes=LS.get('open27_cuad',{});S.chat=LS.get('open27_chat',{mai:[],adri:[]});
-const lp=LS.get('open27_perfiles',null); if(lp){S.perfiles.mai={...defPerfil(),...lp.mai};S.perfiles.adri={...defPerfil(),...lp.adri}}
+const lp=LS.get('open27_perfiles',null); if(lp){S.perfiles.mai={...defPerfil('mai'),...lp.mai};S.perfiles.adri={...defPerfil('adri'),...lp.adri}}
 
 function banner(t){const b=$('#banner');b.textContent=t||'';b.classList.toggle('show',!!t)}
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
@@ -697,7 +698,7 @@ async function connect(){
   db.doc('config/parejas').onSnapshot(sn=>{S.parejas=sn.exists?sn.data():null;render()},()=>{});
   db.collection('cuadrantes').onSnapshot(snap=>{const o={};for(const d of snap.docs){const v=d.data();if(v)o[d.id]=v}S.cuadrantes=o;render()},()=>{});
   for(const w of ['mai','adri']){
-    db.doc('perfiles/'+w).onSnapshot(s=>{S.perfiles[w]=s.exists?{...defPerfil(),...s.data()}:defPerfil();render()},()=>{});
+    db.doc('perfiles/'+w).onSnapshot(s=>{S.perfiles[w]=s.exists?{...defPerfil(w),...s.data(),niveles:{...defPerfil(w).niveles,...(s.data().niveles||{})}}:defPerfil(w);render()},()=>{});
   }
   try{const u=await CL.use('user');const can=u?await u.can('data.write'):null;if(can===false){S.ro=true;banner('Puedes ver los datos, pero no guardar. Pide a Saioa que te invite a la app como Editor por email.')}}catch(e){}
 }

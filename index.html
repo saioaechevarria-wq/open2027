@@ -1090,6 +1090,18 @@ function movStats(w){
   if(!rows.length)return '<p class="muted">Aquí salen solo los movimientos en los que apuntas algo (series, reps, kg, metros o calorías): cuántas veces, reps y tu mejor peso.</p>';
   return `<table><tr><th></th><th>Movimiento</th><th class="n">Veces</th><th class="n">Reps</th><th class="n">Máx.</th></tr>${rows.map(([id,o])=>`<tr><td style="width:34px;color:var(--blue)">${icon(LIBi[id][3],22)}</td><td>${esc(LIBi[id][1])}</td><td class="n">${o.n}</td><td class="n">${o.reps||'—'}</td><td class="n">${o.kg?o.kg+' kg':o.m?Math.round(o.m)+' m':o.cal?o.cal+' cal':'—'}</td></tr>`).join('')}</table>`;
 }
+
+/* En cuántos Open aparece cada habilidad del test en la versión ESCALADA (texto oficial resumido) */
+let _scV=null;
+function scaledVeces(){
+  if(_scV)return _scV;
+  const KW={double_under:/double-under|\bdu\b/,toes_to_bar:/toes-to-bar|\bt2b\b/,pull_up:/pull-?ups?\b/,chest_to_bar:/chest-to-bar/,bar_muscle_up:/bar muscle-up/,ring_muscle_up:/muscle-up/,hspu:/handstand push-up|\bhspu\b/,strict_hspu:/strict handstand push-up|hspu estrictos/,wall_walk:/wall walk/,handstand_walk:/handstand walk/,pistol:/pistol/,box_jump_over:/box jump-over/};
+  const o={};
+  for(const w of WK){let t=(w.scaled&&w.scaled.texto||[]).join(' ').toLowerCase();if(!t)continue;
+    t=t.replace(/en vez de[^;.\n]*/g,'').replace(/jumping [a-z -]*pull-ups?/g,'').replace(/jumping chest-to-bar/g,'');
+    for(const [k,re] of Object.entries(KW)){let u=t;if(k==='ring_muscle_up')u=u.replace(/bar muscle-ups?/g,'');if(re.test(u))o[k]=(o[k]||0)+1}}
+  return _scV=o;
+}
 function vStats(){
   const blk=w=>{
     const L=logsOf(w), wk=weekKey(new Date());
@@ -1114,9 +1126,14 @@ function vStats(){
      <h3>Lo que más ha cambiado Lauri</h3>${camb.length?`<ul class="list">${camb.map(([m,n])=>`<li>${esc(MVi[m]?.nombre||m)}: <b>${n}</b> veces</li>`).join('')}</ul><p class="small">Ahí está lo que más rinde entrenar.</p>`:'<p class="muted">Ningún cambio todavía.</p>'}</div>`;
   };
   // lo que queda por desbloquear (la pareja va al ritmo de Mai)
-  const falta=TEST.filter(t=>['no','casi'].includes(nivel('mai',t[0]))).sort((a,b)=>(MVi[b[0]]?.veces||0)-(MVi[a[0]]?.veces||0)).map(t=>`<li><b>${esc(t[1])}</b> <span class="small">· ${nivel('mai',t[0])==='casi'?'casi':'aún no'} · sale en ${MVi[t[0]]?.veces||0} Open</span></li>`).join('');
-  return `<div class="card"><h2>Lo que os queda por desbloquear</h2>${falta?`<ul class="list">${falta}</ul>`:'<p class="muted">Mai tiene que hacer el test en "Mi nivel" para ver la lista.</p>'}
-   ${lauri('Adri se adapta al nivel de Mai, así que esta lista marca vuestro ritmo de pareja. Ordenada por lo que más sale en el Open: empezad por arriba.')}</div>${blk('mai')}${blk('adri')}`;
+  const scV=scaledVeces(), rxV=id=>WK.filter(w=>(w.movimientos||[]).includes(id)).length, anyo=Math.min(...WK.map(w=>w.year));
+  const pend=TEST.filter(t=>['no','casi'].includes(nivel('mai',t[0])));
+  const li=t=>`<li><b>${esc(t[1])}</b> <span class="small">· ${nivel('mai',t[0])==='casi'?'casi':'aún no'} · ${scV[t[0]]?`en ${scV[t[0]]} Open escalados y ${rxV(t[0])} RX`:`en ${rxV(t[0])} Open RX`}</span></li>`;
+  const sc=pend.filter(t=>scV[t[0]]).sort((a,b)=>scV[b[0]]-scV[a[0]]), rx=pend.filter(t=>!scV[t[0]]).sort((a,b)=>rxV(b[0])-rxV(a[0]));
+  return `<div class="card"><h2>Lo que os queda por desbloquear</h2><p class="small">Contando los Open de ${anyo} a 2026 (la versión escalada existe desde 2015).</p>${pend.length?`
+   <h3 style="color:var(--gold)">Para el escalado (Scaled)</h3><p class="small">Salen también en la versión escalada del Open: son la prioridad.</p>${sc.length?`<ul class="list">${sc.map(li).join('')}</ul>`:'<p class="muted">Nada pendiente aquí. ¡Muy bien!</p>'}
+   <h3 style="color:var(--mai)">Para el RX</h3><p class="small">Solo en la versión RX: en escalado se cambian por otro movimiento.</p>${rx.length?`<ul class="list">${rx.map(li).join('')}</ul>`:'<p class="muted">Nada pendiente aquí.</p>'}`:'<p class="muted">Mai tiene que hacer el test en "Mi nivel" para ver la lista.</p>'}
+   ${lauri('Adri se adapta al nivel de Mai, así que esta lista marca vuestro ritmo de pareja. Primero lo de escalado, que es lo que más os puede costar en el Open; después, lo de RX.')}</div>${blk('mai')}${blk('adri')}`;
 }
 
 

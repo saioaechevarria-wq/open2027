@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function ref() { return /databases/$(database)/documents/parejas/mai-adri-42324cec8e3c121d/config/miembros; }
+    function esMiembro() {
+      return request.auth != null && exists(ref())
+        && (get(ref()).data.get('mai', '') == request.auth.uid
+         || get(ref()).data.get('adri', '') == request.auth.uid);
+    }
+    // Elegir "Soy Mai" / "Soy Adri" una sola vez por persona
+    match /parejas/mai-adri-42324cec8e3c121d/config/miembros {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['mai', 'adri'])
+        && request.resource.data.size() == 1
+        && (request.resource.data.get('mai', '') == request.auth.uid
+         || request.resource.data.get('adri', '') == request.auth.uid);
+      allow update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['mai', 'adri'])
+        && request.resource.data.size() == 2 && resource.data.size() == 1
+        && ((resource.data.keys().hasOnly(['mai']) && request.resource.data.mai == resource.data.mai
+             && request.resource.data.adri == request.auth.uid && resource.data.mai != request.auth.uid)
+         || (resource.data.keys().hasOnly(['adri']) && request.resource.data.adri == resource.data.adri
+             && request.resource.data.mai == request.auth.uid && resource.data.adri != request.auth.uid));
+    }
+    // Todos sus datos: solo Mai y Adri
+    match /parejas/mai-adri-42324cec8e3c121d/{doc=**} {
+      allow read, write: if esMiembro();
+    }
+  }
+}

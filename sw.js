@@ -1,6 +1,6 @@
 // Service worker: la app abre aunque no haya cobertura; los datos los sincroniza Firebase.
 // También recibe las notificaciones de Lauri (Firebase Cloud Messaging).
-const C='open27-v2';
+const C='open27-v3';
 try{
   importScripts('https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js','https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js');
   firebase.initializeApp({"apiKey":"AIzaSyA41AV_CGRA1boQI8QtlZA0Ms9r6Lc8t94","authDomain":"open2027-mai-adri.firebaseapp.com","projectId":"open2027-mai-adri","storageBucket":"open2027-mai-adri.firebasestorage.app","messagingSenderId":"435484594729","appId":"1:435484594729:web:1d325fd86f7c2277a48238"});

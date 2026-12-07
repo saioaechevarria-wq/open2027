@@ -418,7 +418,7 @@ function mostrarNoAutorizado(em,auth,au){const d=pantalla('<div style="max-width
     async function conModelo(fn){
       const lista=bueno?[bueno,...MODELOS.filter(m=>m!==bueno)]:MODELOS;let ult;
       for(const m of lista){try{const r=await fn(m);bueno=m;return r}catch(e){ult=e;const msg=String(e&&e.message||'');if(!/not found|404|unsupported|is not available|no longer available|NOT_FOUND|429|overloaded|503|UNAVAILABLE|RESOURCE_EXHAUSTED|timeout/i.test(msg))break}}
-      const msg=String(ult&&ult.message||'');throw{code:/429|quota|RESOURCE_EXHAUSTED/i.test(msg)?'rate_limited':/App Check/i.test(msg)?'IA bloqueada por App Check':'unavailable',message:msg};
+      const msg=String(ult&&ult.message||'');throw{code:/quota|RESOURCE_EXHAUSTED|exceeded/i.test(msg)?'cupo':/429|overloaded|503|UNAVAILABLE/i.test(msg)?'rate_limited':/App Check/i.test(msg)?'IA bloqueada por App Check':'unavailable',message:msg};
     }
     async function partes(texto,imgs){const p=[{text:texto}];for(const b of (imgs||[]))p.push({inlineData:{mimeType:b.type||'image/jpeg',data:await b64(b)}});return p}
     const sample=async(input,opts={})=>{
@@ -684,6 +684,7 @@ async function saveCuad(wk){
 }
 async function connectAI(){try{const sm=await CL.use('sample');if(sm){S.ai=sm;render()}}catch(e){}}
 function dataURLtoBlob(u){const[h,b]=u.split(',');const bin=atob(b);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/:(.*?);/)||[])[1]||'image/jpeg'})}
+function msgCupo(){return 'Hoy ya habéis usado todas las consultas gratis a Lauri. Vuelvo a estar disponible mañana (el cupo se renueva cada día). Mientras, todo lo demás de la app funciona.'}
 async function lauriRellena(){
   if(!S.ai||!F.foto)return;readForm();
   const b=$('#f-ia-btn');if(b){b.disabled=true;b.textContent='Lauri está leyendo…'}else toast('Lauri está leyendo la pizarra…');
@@ -693,7 +694,7 @@ async function lauriRellena(){
       F.res={tiempo:String(r.tiempo||F.res.tiempo||''),rondas:String(r.rondas||F.res.rondas||''),reps:String(r.reps||F.res.reps||''),kg:String(r.kg||F.res.kg||'')};
       if(Array.isArray(r.movimientos)){F.ejercicios=F.ejercicios||[];for(const m of r.movimientos.slice(0,12)){if(m&&LIBi[m.id]&&!F.ejercicios.some(e=>e.id===m.id))F.ejercicios.push({id:m.id,reps:m.reps?String(m.reps):'',kg:m.kg?String(m.kg):''})}}
       F.leido=true;drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);toast('Pizarra leída: revisa y guarda')}
-  }catch(e){toast(e&&e.code==='rate_limited'?'Lauri está saturada: escríbelo a mano':'No he podido leer la pizarra ('+String((e&&(e.code||e.message))||'error').slice(0,60)+'): escríbelo a mano');console.warn('pizarra',e);F.modo='mano';drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null)}
+  }catch(e){toast(e&&e.code==='cupo'?msgCupo()+' Escríbelo a mano.':e&&e.code==='rate_limited'?'Lauri está saturada ahora mismo: escríbelo a mano o prueba en un rato':'No he podido leer la pizarra ('+String((e&&(e.code||e.message))||'error').slice(0,60)+'): escríbelo a mano');console.warn('pizarra',e);F.modo='mano';drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null)}
 }
 async function lauriCuadrante(wk){
   const c=S.cuadrantes[wk];if(!S.ai||!c||!c.foto)return;const b=$('#cuad-ia');b.disabled=true;b.textContent='Lauri está leyendo…';
@@ -1296,7 +1297,7 @@ async function preguntaLauri(){const inp=$('#lq'),q=(inp.value||'').trim();if(!q
   const el=$('#lchat');const tmp=document.createElement('div');tmp.className='small';tmp.textContent='Lauri está escribiendo…';el.appendChild(tmp);el.scrollTop=el.scrollHeight;
   try{const r=await S.ai(ctxLauri(w)+(prev?'\n\nConversación reciente:\n'+prev:'')+'\n\n'+P[w].n+' pregunta: '+q,{onText:({text})=>{tmp.textContent=text}});
     S.chat[w]=[...S.chat[w],{r:'l',t:(r&&r.text)||tmp.textContent,ts:Date.now()}];drawChat();await saveChat(w)}
-  catch(e){tmp.textContent=e&&e.code==='rate_limited'?'Estoy saturada, prueba en un rato.':'No he podido responder ahora.'}}
+  catch(e){tmp.textContent=e&&e.code==='cupo'?msgCupo():e&&e.code==='rate_limited'?'Ahora mismo hay mucha gente usando la IA y estoy saturada. Prueba en unos minutos.':'No he podido responder ahora. Revisa la conexión y prueba otra vez.'}}
 function openLauri(){
   const d=new Date(),tip=TIPS[(d.getDate()+d.getMonth()*31)%TIPS.length];
   const w=S.me, extra=w?(()=>{const t=S.perfiles[w].dias[dow(d)];return t==='box'?'Hoy tienes box: cuando termines, registra el WOD con la foto de la pizarra.':t==='gym'?'Hoy toca gym: tienes la sesión en la pestaña Hoy, adaptada a tus puntos débiles.':'Hoy toca descanso. Disfrútalo, que mañana se aprieta.'})():'Toca tu foto arriba para que sepa quién eres.';

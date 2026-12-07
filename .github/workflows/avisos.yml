@@ -26,6 +26,12 @@ jobs:
           MODO: ${{ github.event_name == 'push' && 'cambios' || 'frase' }}
           CAMBIADOS: ${{ steps.c.outputs.files }}
         run: node avisos/enviar.mjs
+      - name: Copia de seguridad semanal (lunes)
+        if: github.event_name == 'schedule'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ "$(date -u +%u)" = "1" ]; then node avisos/copia.mjs; fi
       - name: Latido semanal (evita que GitHub apague los avisos por inactividad)
         if: github.event_name == 'schedule'
         run: |

@@ -637,7 +637,7 @@ const defPerfil=(w)=>({niveles:{...(NIV_INI[w]||{})},rm:{},dias:['box','gym','bo
 const S={me:null,logs:[],chat:{mai:[],adri:[]},open27:[],parejas:null,ai:null,t0:Date.now(),perfiles:{mai:defPerfil('mai'),adri:defPerfil('adri')},mode:'local',ro:false,db:null,openSel:null};
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 S.me=LS.get('open27_me',null);
-S.logs=LS.get('open27_logs',[]);
+{const all=LS.get('open27_logs',[]);S.logs=all.filter(l=>!l.borrado);S.papelera=all.filter(l=>l.borrado)}
 S.chat=LS.get('open27_chat',{mai:[],adri:[]});
 const lp=LS.get('open27_perfiles',null); if(lp){S.perfiles.mai={...defPerfil('mai'),...lp.mai};S.perfiles.adri={...defPerfil('adri'),...lp.adri}}
 
@@ -654,11 +654,13 @@ async function saveLog(log){
     try{await S.db.collection('registros').doc(log.id).set(log);return true}catch(e){writeErr(e);return false}
   }
   const i=S.logs.findIndex(l=>l.id===log.id); if(i>=0)S.logs[i]=log; else S.logs.unshift(log);
-  LS.set('open27_logs',S.logs); render(); return true;
+  LS.set('open27_logs',[...S.logs,...(S.papelera||[])]); render(); return true;
 }
-async function delLog(id){
-  if(S.mode==='db'){try{await S.db.collection('registros').doc(id).delete()}catch(e){writeErr(e)}return}
-  S.logs=S.logs.filter(l=>l.id!==id);LS.set('open27_logs',S.logs);render();
+async function delLog(id,volver=false){
+  const l=[...S.logs,...(S.papelera||[])].find(x=>x.id===id);if(!l)return;
+  const n=JSON.parse(JSON.stringify(l));if(volver){delete n.borrado;delete n.borradoTs}else{n.borrado=true;n.borradoTs=Date.now()}
+  if(S.mode==='db'){try{await S.db.collection('registros').doc(id).set(n);toast(volver?'Recuperado':'Movido a la papelera (en Mi nivel puedes recuperarlo)')}catch(e){writeErr(e)}return}
+  const all=[...S.logs,...(S.papelera||[])].map(x=>x.id===id?n:x);LS.set('open27_logs',all);S.logs=all.filter(x=>!x.borrado);S.papelera=all.filter(x=>x.borrado);render();
 }
 async function savePerfil(who){
   const p=JSON.parse(JSON.stringify(S.perfiles[who]));
@@ -690,7 +692,7 @@ async function connect(){
   db.collection('registros').orderBy('ts','desc').limit(800).onSnapshot(snap=>{
     if(!snap.metadata.fromCache){clearTimeout(t);if(!S.ro)banner('')}
     for(const ch of snap.docChanges()){const l=ch.doc.data();if(ch.type==='added'&&l&&S.me&&l.quien!==S.me&&l.ts>S.t0&&!snap.metadata.hasPendingWrites)toast(`${P[l.quien]?.n||'Tu pareja'} acaba de terminar: ${l.titulo||'un entreno'} 💪`.replace(' 💪',''))}
-    S.logs=snap.docs.map(d=>d.data()).filter(Boolean);render();
+    const all=snap.docs.map(d=>d.data()).filter(Boolean);S.logs=all.filter(l=>!l.borrado);S.papelera=all.filter(l=>l.borrado);render();
   },e=>{clearTimeout(t);banner('No se pueden leer los datos compartidos ahora mismo.')});
   for(const w of ['mai','adri'])db.doc('lauri/'+w).onSnapshot(sn=>{S.chat[w]=sn.exists?(sn.data().msgs||[]):[];if($('#lchat'))drawChat()},()=>{});
   db.collection('open2027').onSnapshot(snap=>{S.open27=snap.docs.map(d=>d.data()).filter(x=>x&&x.id).map(x=>({tipo:'',puntua:'',nota:'',url:'',...x,year:2027,rx:{texto:[],cargas:[],...(x.rx||{})},scaled:{texto:[],cargas:[],...(x.scaled||{})},movimientos:Array.isArray(x.movimientos)?x.movimientos:[]})).sort((a,b)=>String(b.id).localeCompare(String(a.id)));render()},()=>{});
@@ -1117,7 +1119,7 @@ function vStats(){
 
 
 async function descargarDatos(){
-  const datos={app:'Rumbo al Open 2027 · Mai & Adri',exportado:new Date().toISOString(),por:S.me,registros:S.logs,perfiles:S.perfiles,chats:S.chat};
+  const datos={app:'Rumbo al Open 2027 · Mai & Adri',exportado:new Date().toISOString(),por:S.me,registros:S.logs,papelera:S.papelera||[],perfiles:S.perfiles,chats:S.chat};
   const nombre=`open2027-copia-${today()}.json`;
   const blob=new Blob([JSON.stringify(datos,null,1)],{type:'application/json'});
   try{const f=new File([blob],nombre,{type:'application/json'});
@@ -1140,6 +1142,7 @@ function vYo(){
   <div class="card"><h2>Tu semana</h2><p class="small">Máximo 3 días de box y mínimo 2 de descanso.</p>${dias}
    ${nb>3||nd<2?`<p style="color:var(--bad)">Ahora tienes ${nb} de box y ${nd} de descanso. Ajústalo.</p>`:''}</div>
   <div class="card"><h2>Tus registros</h2>${logsOf(w).length?`<ul class="list">${logsOf(w).slice(0,30).map(l=>`<li>${esc(l.fecha)} · ${esc(l.titulo)} ${resTxt(l)}${l.wod?`<br><span class="small">${esc(String(l.wod).split('\n').slice(0,2).join(' · '))}</span>`:''}${l.molestia?`<div class="warn small">⚠️ ${esc(l.molestia)}</div>`:''}${cmts(l)} ${l.quien===S.me?`<span style="float:right;display:flex;gap:6px"><button class="btn sm" data-edit="${esc(l.id)}">Editar</button><button class="btn sm" data-del="${esc(l.id)}">Borrar</button></span>`:''}</li>`).join('')}</ul>`:'<p class="muted">Aún nada.</p>'}</div>
+   ${(S.papelera||[]).filter(l=>l.quien===w).length?`<div class="card"><h2>Papelera</h2><p class="small">Lo que borras queda aquí y lo puedes recuperar cuando quieras.</p><ul class="list">${S.papelera.filter(l=>l.quien===w).sort((a,b)=>(b.borradoTs||0)-(a.borradoTs||0)).slice(0,30).map(l=>`<li>${esc(l.fecha)} · ${esc(l.titulo)} ${resTxt(l)} <button class="btn sm" data-restore="${esc(l.id)}">Recuperar</button></li>`).join('')}</ul></div>`:''}
    <div class="card"><h2>Copia de seguridad</h2><p class="small">Guarda en tu móvil una copia de todo lo vuestro: entrenos, perfiles, RM y chats con Lauri. Hazlo de vez en cuando, por ejemplo cada domingo.</p><button class="btn pri" data-act="backup">⬇️ Descargar mis datos</button></div>
   <p class="small" style="text-align:center">${S.mode==='db'?'Datos compartidos entre los dos.':'Sin conexión: datos solo en este móvil.'}</p>`;
 }
@@ -1347,6 +1350,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.cyc){const pf=S.perfiles[S.me];const cur=nivel(S.me,t.dataset.cyc);const nx=cur==='no'?'casi':cur==='casi'?'si':'no';pf.niveles[t.dataset.cyc]=nx;render();await savePerfil(S.me);return}
   if(t.dataset.niv){const pf=S.perfiles[S.me];pf.niveles[t.dataset.niv]=t.dataset.v;render();await savePerfil(S.me);return}
   if(t.dataset.dia!==undefined){const pf=S.perfiles[S.me];const d=[...pf.dias];d[+t.dataset.dia]=t.dataset.v;pf.dias=d;render();await savePerfil(S.me);return}
+  if(t.dataset.restore){await delLog(t.dataset.restore,true);return}
   if(t.dataset.del){const l=S.logs.find(x=>x.id===t.dataset.del);if(l&&l.quien===S.me){if(t.dataset.sure){await delLog(l.id)}else{t.dataset.sure='1';t.textContent='¿Seguro?'}}return}
 });
 let mvT=null;

@@ -1172,7 +1172,7 @@ function drawForm(w){
   <label class="f" for="f-tit">Nombre corto</label><input id="f-tit" value="${esc(F.titulo)}" placeholder="p. ej. WOD lunes: Fran">
   <label class="f" for="f-fecha">Fecha</label><input id="f-fecha" type="date" value="${esc(F.fecha)}">
   <label class="f">Resultado</label><div class="g2">
-   <div><span class="small">Tiempo (mm:ss)</span><input id="f-t" inputmode="numeric" placeholder="12:34" value="${esc(F.res.tiempo||'')}"></div>
+   <div><span class="small">Tiempo (escribe 1234 = 12:34)</span><input id="f-t" inputmode="numeric" placeholder="12:34" value="${esc(F.res.tiempo||'')}"></div>
    <div><span class="small">Rondas</span><input id="f-r" type="number" inputmode="numeric" min="0" value="${esc(F.res.rondas||'')}"></div>
    <div><span class="small">Reps</span><input id="f-reps" type="number" inputmode="numeric" min="0" value="${esc(F.res.reps||'')}"></div>
    <div><span class="small">Kg</span><input id="f-kg" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(F.res.kg||'')}"></div></div>${(F.tipo==='open'||F.tipo==='pareja')&&F.wodId?`<label class="f" for="f-pos">Puesto en la clasificación oficial (opcional, cuando salga)</label><input id="f-pos" type="number" inputmode="numeric" min="1" value="${esc(F.res.puesto||'')}">`:''}
@@ -1356,7 +1356,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.del){const l=S.logs.find(x=>x.id===t.dataset.del);if(l&&l.quien===S.me){if(t.dataset.sure){await delLog(l.id)}else{t.dataset.sure='1';t.textContent='¿Seguro?'}}return}
 });
 let mvT=null;
-document.addEventListener('input',e=>{if(['cl-rm','cl-p'].includes(e.target.id))calc();if(e.target.id==='mv-q'){clearTimeout(mvT);mvT=setTimeout(()=>{readForm();drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);const q=$('#mv-q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},350)}});
+document.addEventListener('input',e=>{if(e.target.id==='f-t'){const d=e.target.value.replace(/\D/g,'').slice(0,4);e.target.value=d.length>2?d.slice(0,-2)+':'+d.slice(-2):d;return}if(['cl-rm','cl-p'].includes(e.target.id))calc();if(e.target.id==='mv-q'){clearTimeout(mvT);mvT=setTimeout(()=>{readForm();drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);const q=$('#mv-q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},350)}});
 document.addEventListener('change',async e=>{
   if(e.target.id==='cl-l'){const v=(S.perfiles[S.me||'mai'].rm||{})[e.target.value];$('#cl-rm').value=v||'';calc();return}
   if(e.target.id==='cl-b'){calc();return}

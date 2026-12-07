@@ -115,7 +115,7 @@ nav.tabs button.on{color:var(--gold)}
   <button data-v="hoy" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Hoy</button>
   <button data-v="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Box</button>
   <button data-v="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 10h3v4H2zM19 10h3v4h-3zM5 8h2v8H5zM17 8h2v8h-2zM7 12h10"/></svg>Open</button>
-  <button data-v="pique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3a3 3 0 0 0 4 4M19 5h2a3 3 0 0 1-4 4M12 13v4M8 21h8M9 17h6"/></svg>Pique</button>
+  <button data-v="pique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3a3 3 0 0 0 4 4M19 5h2a3 3 0 0 1-4 4M12 13v4M8 21h8M9 17h6"/></svg>Retos</button>
   <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Datos</button>
   <button data-v="yo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Mi nivel</button>
 </nav>
@@ -791,8 +791,7 @@ function vHoy(){
     ${hechos?`<h3>Hecho hoy</h3><ul class="list">${hechos}</ul>`:''}
     <p class="small" style="margin-top:12px">${P[o].n} hoy tiene: <b>${tipoO==='box'?'box':tipoO==='gym'?'gym':'descanso'}</b>.</p></div>
   ${parejaCard}
-  <div class="card"><h2>Reto de la semana</h2><p class="wod">${esc(r.t)}</p><p class="small">${esc(r.nota)}</p>
-    <button class="btn" data-act="reto">Apuntar mi marca</button></div>
+  ${(F.k===0||F.k===7)?retestCard():''}
   <div class="card"><h2>Registrar otra cosa</h2><div class="row">
     <button class="btn" data-act="log" data-tipo="box">WOD extra</button>
     <button class="btn" data-act="log" data-tipo="gym">Gym</button>
@@ -834,7 +833,7 @@ function vOpen(){
   const top=MV.slice(0,8).map(m=>`${esc(m.nombre)} (${m.veces})`).join(' · ');
   const o27=S.open27.length?`<div class="yr" style="color:var(--gold)">Open 2027</div>`+S.open27.map(w=>`<button class="wbtn" data-wod="${esc(w.id)}" style="border-color:var(--gold)"><span class="id">${esc(w.id)}</span><span>${esc(w.tipo||'')}${w.cap_min?` · ${esc(w.cap_min)}'`:''}<br><span class="small">${esc(((w.rx&&w.rx.texto)||[''])[0]).slice(0,80)}</span></span><span class="dots"><i style="${logsOf('mai').some(l=>l.wodId===w.id&&l.quien==='mai')?'background:var(--mai)':''}"></i><i style="${logsOf('adri').some(l=>l.wodId===w.id&&l.quien==='adri')?'background:var(--adri)':''}"></i></span></button>`).join(''):'';
   const reg=S.parejas?`<div class="card" style="border-color:var(--gold)"><h2>Reglas de parejas 2027</h2><p class="wod">${(S.parejas.reglas||[]).map(esc).join('\n')}</p>${S.parejas.url&&/^https:\/\//.test(S.parejas.url)?`<p class="small"><a href="${esc(S.parejas.url)}" style="color:var(--gold)">Fuente oficial</a> · actualizado ${esc(S.parejas.actualizado||'')}</p>`:''}</div>`:'';
-  return `<div class="ph-strip">Workouts del Open</div>${reg}${clasif27()}${o27}<div class="card"><h2>Workouts del Open 2011–2026</h2>
+  return `<div class="ph-strip">Workouts del Open</div>${reg}${clasif27()}${retestCard()}${o27}<div class="card"><h2>Workouts del Open 2011–2026</h2>
    <p class="muted">Los workouts oficiales, con vuestra versión adaptada. Repetidlos y comparad. Lo que más se repite: ${top}.</p>
    ${lauri(S.parejas?'Arriba tenéis las reglas oficiales de parejas.':'En 2027 las parejas hacen los mismos workouts repartiendo el trabajo. En cuanto CrossFit publique las reglas (inscripción: 7 de enero) y cada workout del Open, aparecen aquí solos.')}</div>
    ${years.map(y=>`<div class="yr">${y}</div>`+WK.filter(w=>w.year===y).map(w=>{
@@ -862,6 +861,26 @@ function clasif27(){
    <p style="margin-top:10px"><b>Duelo:</b> <span class="who-mai">Mai ${gM}</span> · <span class="who-adri">Adri ${gA}</span>${nPos?` · <b>Suma de puestos de la pareja:</b> ${pos} (en ${nPos} WOD; menos es mejor)`:''}</p>
    <p class="small">Se actualiza sola en los dos móviles cada vez que registráis un resultado. El puesto oficial lo copiáis de games.crossfit.com cuando salga, en el mismo registro (botón Editar).</p></div>`;
 }
+
+/* ---------- Retest: el mismo Open en la semana 1 y en la semana 8 ---------- */
+function retestW(){
+  const ok=w=>w.year>=2020&&w.cap_min&&w.cap_min>=8&&w.cap_min<=15&&(w.movimientos||[]).length&&(w.movimientos||[]).every(m=>nivel('mai',m)!=='no');
+  return WK.filter(ok).sort((a,b)=>b.year-a.year||String(a.id).localeCompare(String(b.id)))[0]||null;
+}
+function retestCard(){
+  const w=retestW();if(!w)return '';
+  const F=fase(new Date()), toca=F.k===0||F.k===7;
+  const fila=q=>{const L=S.logs.filter(l=>l.quien===q&&l.wodId===w.id&&l.retest).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+    const ini=L.find(l=>l.retest==='ini'), fin=[...L].reverse().find(l=>l.retest==='fin');
+    let dif='';if(ini&&fin){const a=score(ini),b=score(fin);if(a&&b&&a.low===b.low){const mej=a.low?a.v-b.v:b.v-a.v;dif=mej>0?`<b style="color:var(--ok)">¡Ha mejorado!</b>`:mej<0?'<span class="small">Esta vez ha salido peor: pasa, mira el esfuerzo y el descanso de esa semana.</span>':'<span class="small">Igual que al principio.</span>'}}
+    return `<tr><td class="who-${q}"><b>${P[q].n}</b></td><td>${ini?resTxt(ini)||'hecho':'<span class="small">—</span>'}</td><td>${fin?resTxt(fin)||'hecho':'<span class="small">—</span>'}</td><td>${dif}</td></tr>`};
+  const cual=F.k>=4?'fin':'ini';
+  return `<div class="card" style="border-color:var(--gold)"><h2>Retest: Open ${esc(w.id)}</h2>
+   <p class="small">${toca?'<b style="color:var(--gold)">¡Esta semana toca!</b> ':''}Hacedlo en la semana 1 (del 14 al 20 de diciembre) y otra vez en la semana 8, con la misma versión y las mismas cargas. Así veis cuánto habéis mejorado.</p>
+   <p class="wod">${w.rx.texto.map(esc).join('\n')}</p>
+   <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left"><th></th><th>Semana 1</th><th>Semana 8</th><th></th></tr></thead><tbody>${fila('mai')}${fila('adri')}</tbody></table></div>
+   <div class="row" style="margin-top:8px"><button class="btn" data-wod="${esc(w.id)}">Ver workout</button><button class="btn pri" data-act="log" data-tipo="open" data-wod="${esc(w.id)}" data-retest="${cual}">Registrar retest (${cual==='ini'?'semana 1':'semana 8'})</button></div></div>`;
+}
 function vWod(w){
   const me=S.me||'mai';
   const ver=S.me?versionLauri(w):[];
@@ -878,7 +897,7 @@ function vWod(w){
    ${w.nota?`<p class="small">Nota: ${esc(w.nota)}</p>`:''}
    ${w.pareja&&w.pareja.texto?`<h3><span class="tag" style="border-color:var(--gold);color:var(--gold)">PAREJAS</span></h3><p class="wod">${w.pareja.texto.map(esc).join('\n')}</p>`:''}
    <p class="small">Cargas de ${P[me].n}. Fuente: <a href="${/^https:\/\//.test(w.url||'')?esc(w.url):'#'}" style="color:var(--gold)">ficha oficial en games.crossfit.com</a> (estándares de movimiento incluidos).</p>
-   <button class="btn pri" data-act="log" data-tipo="open" data-wod="${esc(w.id)}">Registrar mi resultado</button></div>
+   <div class="row"><button class="btn" data-act="ataque" data-wod="${esc(w.id)}">🎯 Plan de ataque con Lauri</button><button class="btn pri" data-act="log" data-tipo="open" data-wod="${esc(w.id)}">Registrar mi resultado</button></div></div>
   <div class="card"><h2>Vuestros intentos</h2>${intentos.length?`<ul class="list">${intentos.map(l=>`<li><b class="who-${esc(l.quien)}">${esc(P[l.quien]?.n)}</b> · ${esc(l.fecha)} ${resTxt(l)}${l.pr?' <span class="tag rx">PR</span>':''}</li>`).join('')}</ul>`:'<p class="muted">Aún nadie lo ha hecho. ¿Quién se atreve primero?</p>'}</div>`;
 }
 
@@ -1132,6 +1151,7 @@ function openLog(o){
   const w=o.wod?allW().find(x=>x.id===o.wod):null;
   F={id:uid(),quien:S.me,ejercicios:[],benchId:o.bench||null,tipo:o.tipo,fecha:today(),titulo:o.titulo||(w?`Open ${w.id}`:o.tipo==='box'?'WOD del box':o.tipo==='gym'?'Sesión de gym':o.tipo==='pareja'?'WOD en pareja':''),wodId:w?w.id:null,nivel:'rx',res:{},cambios:[],foto:null,notas:''};
   if(w){F.ejercicios=(w.movimientos||[]).filter(m=>LIBi[m]).map(m=>({id:m}));for(const m of (w.movimientos||[])){if(nivel('mai',m)==='no'&&SUBS[m])F.cambios.push({de:m,a:SUBS[m][0][0],tipo:'oficial',reps:''})}}
+  if(o.retest){F.retest=o.retest;F.titulo='Retest '+(o.retest==='ini'?'semana 1':'semana 8')+': Open '+(w?w.id:'')}
   if(o.ejercicios)F.ejercicios=o.ejercicios.filter(m=>LIBi[m]).map(m=>({id:m}));
   if(o.notas)F.notas=o.notas;
   drawForm(w);
@@ -1289,8 +1309,11 @@ document.addEventListener('click',async e=>{
   if(t.dataset.wod&&!a){S.openSel=t.dataset.wod;render();show('open');return}
   if(a==='back'){S.openSel=null;render();return}
   if(a==='backup'){descargarDatos();return}
+  if(a==='ataque'){const w=allW().find(x=>x.id===t.dataset.wod);if(!w||!S.me)return;const ver=versionLauri(w);
+    const q=`Plan de ataque para el Open ${w.id} (${w.tipo}${w.cap_min?', '+w.cap_min+' min':''}, puntúa ${w.puntua}). Workout: ${w.rx.texto.join(' / ')}. ${ver.length?'Nuestra versión: '+ver.join('; ')+'.':'Lo hacemos tal cual.'} Dame: 1) estímulo y objetivo realista para nosotros, 2) cómo partir las series de cada movimiento para Mai y para Adri, 3) ritmo por rondas o minutos, 4) cómo repartirlo si lo hacemos en pareja, 5) dos errores que evitar.`;
+    openLauri();setTimeout(()=>{const i=$('#lq');if(i){i.value=q;preguntaLauri()}},50);return}
   if(a==='avisos'){t.disabled=true;window.activarAvisos().then(()=>{toast('Hecho: cada mañana te llega la frase de Lauri');render()}).catch(e=>{t.disabled=false;const m=e.message;toast(m==='ios-instalar'?'En iPhone: primero Compartir → Añadir a pantalla de inicio, y abre la app desde ese icono':m==='denegado'?'Has dicho que no a las notificaciones. Actívalas en los ajustes del móvil para esta app':m==='no-soportado'?'Este navegador no admite avisos. Prueba con la app instalada':'No se ha podido activar: '+m)});return}
-  if(a==='log'){openLog({tipo:t.dataset.tipo,wod:t.dataset.wod,titulo:t.dataset.titulo,bench:t.dataset.bench});return}
+  if(a==='log'){openLog({tipo:t.dataset.tipo,wod:t.dataset.wod,titulo:t.dataset.titulo,bench:t.dataset.bench,retest:t.dataset.retest});return}
   if(a==='reto'){openReto();return}
   if(a==='rm'){openRM();return}
   if(a==='close'){$('#sheet').classList.remove('on');return}

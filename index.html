@@ -339,7 +339,7 @@ async function reclamar(db,fs,user,auth,au){
   const libres=['mai','adri'].filter(w=>!m[w]);
   if(!libres.length){mostrarNoAutorizado(user.email||'',auth,au);return null}
   const nom={mai:'Mai',adri:'Adri'};
-  const d=pantalla('<div style="max-width:340px"><h1 style="font:900 28px Montserrat,sans-serif;text-shadow:0 0 16px #ff2d55">¿Quién eres?</h1><p style="color:#c3a9d8">Solo se elige una vez. Después esta cuenta de Google queda unida a tu perfil en todos tus móviles.</p>'+libres.map(w=>'<button data-w="'+w+'" style="display:block;min-height:56px;width:100%;margin:10px 0;border:0;border-radius:12px;background:linear-gradient(90deg,#ff2d55,#b44dff);color:#fff;font:800 18px Montserrat,sans-serif">Soy '+nom[w]+'</button>').join('')+'<p id="q-err" style="color:#ffb36b;font-size:13px"></p></div>');
+  const d=pantalla('<div style="max-width:340px"><h1 style="font:900 28px Montserrat,sans-serif;text-shadow:0 0 16px #ff2d55">¿Quién eres?</h1><p style="color:#c3a9d8">Solo se elige una vez. Después esta cuenta de Google queda unida a tu perfil en todos tus móviles.</p>'+'<div style="display:flex;gap:14px;justify-content:center">'+libres.map(w=>{const img=(typeof AV!=='undefined'&&AV[w])?'<img src="'+AV[w]+'" alt="" style="width:110px;height:110px;object-fit:cover;border-radius:50%;border:3px solid '+(w==='mai'?'#ff2d55':'#22e6ff')+';box-shadow:0 0 18px '+(w==='mai'?'#ff2d55':'#22e6ff')+';display:block;margin:0 auto 8px">':'';return '<button data-w="'+w+'" style="flex:1;max-width:160px;padding:14px 8px;border:0;border-radius:16px;background:rgba(255,255,255,.06);color:#fff;font:800 18px Montserrat,sans-serif">'+img+'Soy '+nom[w]+'</button>'}).join('')+'</div>'+'<p id="q-err" style="color:#ffb36b;font-size:13px"></p></div>');
   return await new Promise(ok=>d.querySelectorAll('button[data-w]').forEach(b=>b.onclick=async()=>{const w=b.dataset.w;
     try{await fs.runTransaction(db,async t=>{const g=await t.get(ref);const cur=g.exists()?g.data():{};if(cur[w])throw new Error('ocupado');if(g.exists())t.update(ref,{[w]:user.uid});else t.set(ref,{[w]:user.uid})});quitarLogin();ok(w)}
     catch(e){d.querySelector('#q-err').textContent=e.message==='ocupado'?nom[w]+' ya está elegido desde otra cuenta.':'No se ha podido guardar: '+(e.code||e.message)}}))}
@@ -767,48 +767,7 @@ function needMe(){return `<div class="card"><h2>¿Quién eres?</h2><p class="mut
 
 
 /* ---------- Frase del día de Lauri (originales, rotan cada día) ---------- */
-const FRASES=[
-'Hoy no hace falta un día perfecto. Hace falta un día hecho.',
-'La técnica primero, la intensidad después. Y luego las dos juntas.',
-'Cada rep bien hecha es una rep que el Open no te puede quitar.',
-'No compitáis contra la pizarra: competid contra vuestra versión de ayer.',
-'Respira, rompe en series pequeñas y no pares del todo. Así se gana un AMRAP.',
-'El cansancio es información, no una excusa. Escúchalo y sigue con cabeza.',
-'Mai, cada pull-up de hoy es el chest-to-bar de mañana.',
-'Adri, tu mejor marca este año es que Mai termine cada WOD sonriendo.',
-'En pareja, el que descansa también trabaja: anima, cuenta, empuja.',
-'El descanso también entrena. Duerme como si fuera parte del WOD.',
-'Hoy toca dejar la vergüenza en la puerta y la energía en el box.',
-'Lo difícil no es empezar fuerte. Es seguir igual en la última ronda.',
-'Un mal día de entreno sigue sumando. Un día sin entrenar, no.',
-'Moveos bien, luego rápido, luego pesado. En ese orden.',
-'Las leonas de Indautxu y los leones de Urquijo no se rinden en el minuto 11.',
-'La pizarra dice el número. Vosotros decidís la actitud.',
-'Escalar no es rendirse: es entrenar el estímulo correcto.',
-'Hoy, una rep más que la última vez. Solo una. Eso es progreso.',
-'Bebe agua, calienta bien y entra a por todas.',
-'Si tiembla la barra, aprieta el core. Si tiembla la cabeza, respira.',
-'El Open no se prepara en febrero. Se prepara hoy.',
-'Celebrad lo pequeño: el primer doble, un kilo más, un segundo menos.',
-'Los días flojos también cuentan si los terminas.',
-'Sin dolor raro, sin excusas. Con dolor raro, para y consulta.',
-'Un equipo no es dos personas entrenando a la vez: es dos personas tirando juntas.',
-'Calidad en cada rep. Lo bonito también puntúa.',
-'Hoy no busques el récord. Busca la constancia.',
-'Si piensas en el final, sufres. Si piensas en la siguiente rep, avanzas.',
-'Que el box os vea sudar y reír a la vez.',
-'Nadie se acuerda del calentamiento. Todos notan cuando no lo haces.',
-'La semana del Open se gana con las semanas de ahora.',
-'Hoy toca ser un poquito mejor que ayer. Nada más. Nada menos.',
-'El cronómetro no tiene sentimientos. Vosotros sí: usadlos para empujar.',
-'Rompe las series antes de fundirte, no después.',
-'Si hoy cuesta, hazlo igual. Mañana te lo agradeces.',
-'Pareja que entrena junta, pica junta y sube junta.',
-'Lo que hoy es casi, en marzo es me sale.',
-'Agarre, respiración, ritmo. Y otra vez.',
-'El último minuto es donde se ve quién ha entrenado.',
-'Disfrutad el camino: llegar al Open juntos ya es una victoria.'
-];
+const FRASES=["La vida no se pone fácil: te haces tú más fuerte. Hoy, un paso más.", "Lo que haces cada día pesa más que lo que haces de vez en cuando.", "Juntos se llega más lejos. Hoy entrenáis los dos, aunque sea en sitios distintos.", "No esperes a tener ganas: empieza, y las ganas llegan por el camino.", "El cuerpo aguanta más de lo que la cabeza cree. Entrénale la confianza.", "Una buena pareja no es la que nunca cae, es la que siempre se levanta junta.", "Hoy tienes la oportunidad de ser un poco mejor que ayer. Úsala.", "El sudor de hoy es la sonrisa de marzo.", "Cuídate como cuidarías a quien más quieres. Empieza por dormir bien.", "Los días difíciles construyen a las personas fuertes.", "No compitas con nadie más que con tu versión de ayer.", "Celebrad los pequeños logros: son los ladrillos de los grandes.", "Ser constante vale más que ser perfecto.", "Cuando cueste, recuerda por qué empezaste.", "El miedo se entrena igual que un músculo: enfrentándolo un poco cada día.", "Quien te anima cuando no puedes más es quien quieres tener al lado.", "No hay atajos para ningún sitio que merezca la pena.", "Hoy no se trata de ganar: se trata de no rendirse.", "Respira hondo. Lo que hoy parece imposible, mañana será tu calentamiento.", "El esfuerzo compartido sabe a doble victoria.", "Tu única competición es la excusa de hoy. Gánale.", "Disciplina es elegir lo que quieres de verdad por encima de lo que quieres ahora.", "Cada repetición cuenta, cada día suma, cada paso acerca.", "Rodéate de gente que te haga querer ser mejor. Ya la tienes al lado.", "El cansancio pasa. El orgullo de haberlo hecho se queda.", "No necesitas verlo todo claro. Solo necesitas dar el siguiente paso.", "Hoy entrena con ganas, mañana descansa sin culpa.", "Las grandes cosas empiezan con una decisión pequeña: ir.", "Confía en el proceso, aunque hoy no veas el resultado.", "Reír juntos también es entrenar: el equipo se hace fuera de la pizarra.", "Fallar no es lo contrario de avanzar: es parte del camino.", "Lo que siembras en invierno lo recoges en primavera.", "Sé amable contigo en los días flojos y exigente en los buenos.", "El mejor momento para empezar fue ayer. El segundo mejor es hoy.", "La fuerza no viene de lo que puedes hacer, sino de superar lo que creías que no.", "Dos que se empujan hacia arriba no se cansan igual.", "Que el reloj no te asuste: cada segundo es una oportunidad.", "Tu cuerpo escucha todo lo que tu mente dice. Háblale bonito.", "Hoy cuenta. No porque sea perfecto, sino porque es tuyo.", "Disfrutad el camino: llegar juntos al Open ya es ganar."];
 function fraseHoy(){const d=new Date();const n=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,14))/864e5);return FRASES[((n%FRASES.length)+FRASES.length)%FRASES.length]}
 function vHoy(){
   if(!S.me)return needMe();

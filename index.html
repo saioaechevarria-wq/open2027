@@ -1200,9 +1200,8 @@ function openCmt(id){const l=S.logs.find(x=>x.id===id);if(!l||!S.me)return;
   $('#sheet-in').innerHTML=`<h2>Comentar</h2><p class="small">${esc(l.titulo)} · ${esc(l.fecha)} ${resTxt(l)}</p>${cmts(l)}<label class="f" for="c-txt">Tu comentario${S.me==='adri'?' de coach':''}</label><textarea id="c-txt" placeholder="${S.me==='adri'?'p. ej. Buen ritmo. La próxima, parte los thrusters en 7-7-7.':'p. ej. ¡Qué máquina!'}"></textarea><div class="row" style="margin-top:12px"><button class="btn pri" data-cmtsave="${esc(id)}">Enviar</button><button class="btn" data-act="close">Cancelar</button></div>`;$('#sheet').classList.add('on')}
 function avisar(log){
   const otro=log.quien==='mai'?'Adri':'Mai';
-  const txt=`${P[log.quien].n} acaba de terminar: ${log.titulo}${log.tipo==='pareja'?' (¡juntos!)':''}. +${PTS[log.tipo]||0} puntos en el Camino al Open. Te toca 😉`;
   $('#sheet-in').innerHTML=`<h2>¡Sesión terminada!</h2>${log.molestia?lauri(`<span class="warn">Apunto la molestia (${esc(log.molestia)}). ${otro==='Adri'?'Adri, como coach, la verá.':'Mai la verá.'} Si duele al moverte, para y que lo mire un profesional.</span>`):''}${lauri(`+${PTS[log.tipo]||0} puntos. ${otro} lo verá en la app la próxima vez que la abra. ¿Le avisas ya?`)}
-   <div class="row"><a class="btn pri" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Avisar a ${otro} por WhatsApp</a><button class="btn" data-act="close">Ahora no</button></div>`;
+   <div class="row"><button class="btn pri" data-act="close">¡Hecho!</button></div>`;
 }
 function openReto(){
   if(!S.me){toast('Primero toca tu foto arriba');return}

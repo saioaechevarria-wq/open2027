@@ -19,7 +19,7 @@ function mensajes() {
     const manual = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch';
     if (!manual && (dia < 0 || hoy > new Date('2027-03-10T00:00:00Z'))) { console.log('Fuera de fechas'); return []; }
     const F = JSON.parse(fs.readFileSync('frases.json', 'utf8'));
-    return [{ title: 'Lauri · frase del día', body: F[Math.max(dia, 0) % F.length] }];
+    return [{ title: 'Consejo del día', body: F[Math.max(dia, 0) % F.length] }];
   }
   const cambiados = (process.env.CAMBIADOS || '').split(/\s+/);
   const out = [];
@@ -49,7 +49,7 @@ for (const m of msgs) {
       await admin.messaging().send({
         token: d.get('token'),
         notification: { title: m.title, body: m.body },
-        webpush: { notification: { icon: URL_APP + 'icon-192.png', badge: URL_APP + 'icon-192.png' }, fcmOptions: { link: URL_APP } },
+        webpush: { notification: { icon: URL_APP + 'lauri.png', badge: URL_APP + 'icon-192.png' }, fcmOptions: { link: URL_APP } },
       });
       console.log('Enviado a', d.get('quien'));
     } catch (e) {

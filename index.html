@@ -1141,6 +1141,15 @@ function vStats(){
    ${lauri('Adri se adapta al nivel de Mai, así que esta lista marca vuestro ritmo de pareja. Ordenada por lo que más sale en el Open: empezad por arriba.')}</div>${blk('mai')}${blk('adri')}`;
 }
 
+
+async function descargarDatos(){
+  const datos={app:'Rumbo al Open 2027 · Mai & Adri',exportado:new Date().toISOString(),por:S.me,registros:S.logs,perfiles:S.perfiles,chats:S.chat,cuadrantes:S.cuadrantes};
+  const nombre=`open2027-copia-${today()}.json`;
+  const blob=new Blob([JSON.stringify(datos,null,1)],{type:'application/json'});
+  try{const f=new File([blob],nombre,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Copia Open 2027'});toast('Copia lista');return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Copia descargada: '+nombre);
+}
 function vYo(){
   if(!S.me)return needMe();
   const w=S.me, pf=S.perfiles[w];
@@ -1157,6 +1166,7 @@ function vYo(){
   <div class="card"><h2>Tu semana</h2><p class="small">Máximo 3 días de box y mínimo 2 de descanso.</p>${dias}
    ${nb>3||nd<2?`<p style="color:var(--bad)">Ahora tienes ${nb} de box y ${nd} de descanso. Ajústalo.</p>`:''}</div>
   <div class="card"><h2>Tus registros</h2>${logsOf(w).length?`<ul class="list">${logsOf(w).slice(0,30).map(l=>`<li>${esc(l.fecha)} · ${esc(l.titulo)} ${resTxt(l)}${l.wod?`<br><span class="small">${esc(String(l.wod).split('\n').slice(0,2).join(' · '))}</span>`:''}${l.molestia?`<div class="warn small">⚠️ ${esc(l.molestia)}</div>`:''}${cmts(l)} ${l.quien===S.me?`<span style="float:right;display:flex;gap:6px"><button class="btn sm" data-edit="${esc(l.id)}">Editar</button><button class="btn sm" data-del="${esc(l.id)}">Borrar</button></span>`:''}</li>`).join('')}</ul>`:'<p class="muted">Aún nada.</p>'}</div>
+   <div class="card"><h2>Copia de seguridad</h2><p class="small">Guarda en tu móvil una copia de todo lo vuestro: entrenos, perfiles, RM y chats con Lauri. Hazlo de vez en cuando, por ejemplo cada domingo.</p><button class="btn pri" data-act="backup">⬇️ Descargar mis datos</button></div>
   <p class="small" style="text-align:center">${S.mode==='db'?'Datos compartidos entre los dos.':'Sin conexión: datos solo en este móvil.'}</p>`;
 }
 
@@ -1324,6 +1334,7 @@ document.addEventListener('click',async e=>{
     RND[k]=t.dataset.v;RND.wod=null;render();return}
   if(t.dataset.wod&&!a){S.openSel=t.dataset.wod;render();show('open');return}
   if(a==='back'){S.openSel=null;render();return}
+  if(a==='backup'){descargarDatos();return}
   if(a==='avisos'){t.disabled=true;window.activarAvisos().then(()=>{toast('Hecho: cada mañana te llega la frase de Lauri');render()}).catch(e=>{t.disabled=false;const m=e.message;toast(m==='ios-instalar'?'En iPhone: primero Compartir → Añadir a pantalla de inicio, y abre la app desde ese icono':m==='denegado'?'Has dicho que no a las notificaciones. Actívalas en los ajustes del móvil para esta app':m==='no-soportado'?'Este navegador no admite avisos. Prueba con la app instalada':'No se ha podido activar: '+m)});return}
   if(a==='log'){openLog({tipo:t.dataset.tipo,wod:t.dataset.wod,titulo:t.dataset.titulo,bench:t.dataset.bench});return}
   if(a==='reto'){openReto();return}

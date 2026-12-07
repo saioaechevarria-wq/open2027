@@ -416,7 +416,7 @@ function mostrarNoAutorizado(em,auth,au){const d=pantalla('<div style="max-width
     async function conModelo(fn){
       const lista=bueno?[bueno,...MODELOS.filter(m=>m!==bueno)]:MODELOS;let ult;
       for(const m of lista){try{const r=await fn(m);bueno=m;return r}catch(e){ult=e;const msg=String(e&&e.message||'');if(!/not found|404|unsupported|is not available|NOT_FOUND/i.test(msg))break}}
-      const msg=String(ult&&ult.message||'');throw{code:/429|quota|RESOURCE_EXHAUSTED/i.test(msg)?'rate_limited':'unavailable',message:msg};
+      const msg=String(ult&&ult.message||'');throw{code:/429|quota|RESOURCE_EXHAUSTED/i.test(msg)?'rate_limited':/App Check/i.test(msg)?'IA bloqueada por App Check':'unavailable',message:msg};
     }
     async function partes(texto,imgs){const p=[{text:texto}];for(const b of (imgs||[]))p.push({inlineData:{mimeType:b.type||'image/jpeg',data:await b64(b)}});return p}
     const sample=async(input,opts={})=>{
@@ -685,13 +685,13 @@ function dataURLtoBlob(u){const[h,b]=u.split(',');const bin=atob(b);const a=new 
 async function lauriRellena(){
   if(!S.ai||!F.foto)return;readForm();
   const b=$('#f-ia-btn');if(b){b.disabled=true;b.textContent='Lauri está leyendo…'}else toast('Lauri está leyendo la pizarra…');
-  const prompt=`Eres Lauri, coach de CrossFit. Lee esta foto de la pizarra de un box y devuelve SOLO un JSON: {"titulo": nombre corto del WOD (si tiene nombre, ese), "wod": el WOD tal como está escrito, en líneas separadas por \\n, "tiempo": "mm:ss" si aparece apuntado el resultado de ${P[F.quien].n}, si no "", "rondas": número o "", "reps": número o "", "kg": número o "", "movimientos": [{"id": uno de estos ids si aparece en la pizarra: ${LIB.map(x=>x[0]).join(", ")}, "reps": número o "", "kg": número o ""}]}. Si un dato no se lee o no aparece, déjalo vacío; no inventes nada.`;
-  try{const r=await S.ai.json(prompt,{images:[dataURLtoBlob(F.foto)]});
+  const prompt=`Eres Lauri, coach de CrossFit. Lee esta foto de una pizarra de box (puede estar escrita a mano con rotulador, torcida, con reflejos y con abreviaturas de CrossFit como T2B, C2B, DU, WB, KB, HSPU, MU, OHS, G2O, Cal, RX, SC, AMRAP, EMOM, FT, cap, 21-15-9, x3). Transcribe lo que ponga aunque no sea perfecto y devuelve SOLO un JSON: {"titulo": nombre corto del WOD (si tiene nombre, ese), "wod": el WOD tal como está escrito, en líneas separadas por \\n, "tiempo": "mm:ss" si aparece apuntado el resultado de ${P[F.quien].n}, si no "", "rondas": número o "", "reps": número o "", "kg": número o "", "movimientos": [{"id": uno de estos ids si aparece en la pizarra: ${LIB.map(x=>x[0]).join(", ")}, "reps": número o "", "kg": número o ""}]}. Si un dato no se lee o no aparece, déjalo vacío; no inventes nada.`;
+  try{const r=await S.ai.json(prompt,{images:[dataURLtoBlob(F.fotoIA||F.foto)]});
     if(r&&typeof r==='object'){if(r.titulo)F.titulo=String(r.titulo);if(r.wod)F.wod=String(r.wod);
       F.res={tiempo:String(r.tiempo||F.res.tiempo||''),rondas:String(r.rondas||F.res.rondas||''),reps:String(r.reps||F.res.reps||''),kg:String(r.kg||F.res.kg||'')};
       if(Array.isArray(r.movimientos)){F.ejercicios=F.ejercicios||[];for(const m of r.movimientos.slice(0,12)){if(m&&LIBi[m.id]&&!F.ejercicios.some(e=>e.id===m.id))F.ejercicios.push({id:m.id,reps:m.reps?String(m.reps):'',kg:m.kg?String(m.kg):''})}}
       F.leido=true;drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);toast('Pizarra leída: revisa y guarda')}
-  }catch(e){toast(e&&e.code==='rate_limited'?'Lauri está saturada: escríbelo a mano':'No he podido leer la pizarra: escríbelo a mano');F.modo='mano';drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null)}
+  }catch(e){toast(e&&e.code==='rate_limited'?'Lauri está saturada: escríbelo a mano':'No he podido leer la pizarra ('+String((e&&(e.code||e.message))||'error').slice(0,60)+'): escríbelo a mano');console.warn('pizarra',e);F.modo='mano';drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null)}
 }
 async function lauriCuadrante(wk){
   const c=S.cuadrantes[wk];if(!S.ai||!c||!c.foto)return;const b=$('#cuad-ia');b.disabled=true;b.textContent='Lauri está leyendo…';
@@ -1212,11 +1212,11 @@ function readForm(){
   const q=$('#mv-q');if(q)F.q=q.value;
 }
 function score(l){const r=l.res||{};if(r.tiempo&&/^\d+:\d{2}$/.test(r.tiempo)){const[m,s]=r.tiempo.split(':').map(Number);return{v:m*60+s,low:true}}const reps=(Number(r.rondas)||0)*1000+(Number(r.reps)||0);if(reps)return{v:reps,low:false};if(r.kg)return{v:Number(r.kg),low:false};return null}
-async function compress(file){
+async function compress(file,max=720,q=.6){
   const url=URL.createObjectURL(file);const img=new Image();
   await new Promise((ok,ko)=>{img.onload=ok;img.onerror=ko;img.src=url});
-  const k=Math.min(1,720/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
-  c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);return c.toDataURL('image/jpeg',.6);
+  const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);return c.toDataURL('image/jpeg',q);
 }
 
 function confeti(){
@@ -1347,7 +1347,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.cdel!==undefined){readForm();F.cambios.splice(+t.dataset.cdel,1);drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);return}
   if(t.dataset.sub!==undefined){readForm();const[m,i]=t.dataset.sub.split('|');const s=SUBS[m][+i];F.cambios.push({de:m,a:s[0],tipo:s[1],reps:''});drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);return}
   if(a==='save'){
-    readForm();const antes=sesiones(F.quien).length;const log={...F,ts:F.ts||Date.now()};if(F.editando){delete log.editando;log.editado=Date.now()}
+    readForm();const antes=sesiones(F.quien).length;const log={...F,ts:F.ts||Date.now()};delete log.fotoIA;if(F.editando){delete log.editando;log.editado=Date.now()}
     if(log.wodId||log.benchId){const prev=S.logs.filter(l=>l.quien===log.quien&&((log.wodId&&l.wodId===log.wodId)||(log.benchId&&l.benchId===log.benchId)));const sc=score(log);if(sc&&prev.length){const best=prev.map(score).filter(Boolean);if(best.length&&(sc.low?sc.v<Math.min(...best.map(b=>b.v)):sc.v>Math.max(...best.map(b=>b.v))))log.pr=true}}
     if(log.editado&&await saveLog(log)){$('#sheet').classList.remove('on');toast('Cambios guardados');render();return}
     if(!log.editado&&await saveLog(log)){avisar(log);confeti();setTimeout(()=>subida(log.quien,antes),400);toast(log.pr?'¡Récord personal! Sesión terminada: +'+(PTS[log.tipo]||0)+' puntos':'¡Sesión terminada! +'+(PTS[log.tipo]||0)+' puntos')}return}
@@ -1372,7 +1372,7 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='f-mov'&&e.target.value){const m=e.target.value;readForm();
     $('#f-sug').innerHTML=lauri(`Para <b>${esc(MVi[m]?.nombre||m)}</b> te propongo:`)+`<div class="row">${SUBS[m].map((s,i)=>`<button class="btn sm" data-sub="${m}|${i}">${esc(s[0])}${s[1]==='oficial'?' · oficial':''}</button>`).join('')}</div>`;}
   if(e.target.id==='cuad-foto'&&e.target.files[0]){try{const wk=e.target.dataset.wk;const c=S.cuadrantes[wk]?JSON.parse(JSON.stringify(S.cuadrantes[wk])):{dias:[null,null,null,null,null,null,null]};c.foto=await compress(e.target.files[0]);c.ts=Date.now();S.cuadrantes[wk]=c;render();await saveCuad(wk);toast('Cuadrante guardado')}catch(err){toast('No he podido leer la imagen')}return}
-  if(e.target.id==='f-foto'&&e.target.files[0]){try{readForm();F.foto=await compress(e.target.files[0]);F.leido=false;drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);if(S.ai)lauriRellena()}catch(err){toast('No he podido leer la foto')}}
+  if(e.target.id==='f-foto'&&e.target.files[0]){try{readForm();F.foto=await compress(e.target.files[0]);try{F.fotoIA=await compress(e.target.files[0],1800,.85)}catch(_){F.fotoIA=null}F.leido=false;drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);if(S.ai)lauriRellena()}catch(err){toast('No he podido leer la foto')}}
 });
 render();
 connect();

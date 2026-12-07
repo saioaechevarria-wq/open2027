@@ -356,7 +356,7 @@ function mostrarNoAutorizado(em,auth,au){const d=pantalla('<div style="max-width
       if(!window.FB_CONFIG)return null;
       const [{initializeApp},au,fs,ai]=await Promise.all([import(U('app')),import(U('auth')),import(U('firestore')),import(U('ai')).catch(()=>null)]);
       const app=initializeApp(window.FB_CONFIG);
-      if(window.RECAPTCHA){try{const ac=await import(U('app-check'));ac.initializeAppCheck(app,{provider:new ac.ReCaptchaV3Provider(window.RECAPTCHA),isTokenAutoRefreshEnabled:true})}catch(e){console.warn('AppCheck',e)}}
+      if(window.RECAPTCHA){try{const ac=await import(U('app-check'));ac.initializeAppCheck(app,{provider:new ac.ReCaptchaEnterpriseProvider(window.RECAPTCHA),isTokenAutoRefreshEnabled:true})}catch(e){console.warn('AppCheck',e)}}
       const auth=au.getAuth(app);
       try{await au.setPersistence(auth,au.indexedDBLocalPersistence)}catch(e){}
       try{await au.getRedirectResult(auth)}catch(e){}

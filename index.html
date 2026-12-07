@@ -1084,10 +1084,10 @@ function donut(L){
 }
 function movStats(w){
   const st={};
-  for(const l of logsOf(w).filter(l=>l.quien===w||l.tipo==='pareja'))for(const e of (l.ejercicios||[])){if(!LIBi[e.id])continue;const o=st[e.id]=st[e.id]||{n:0,reps:0,kg:0,m:0,cal:0,last:''};o.n++;
+  for(const l of logsOf(w).filter(l=>l.quien===w||l.tipo==='pareja'))for(const e of (l.ejercicios||[])){if(!LIBi[e.id])continue;if(!['series','reps','kg','metros','cal','min'].some(k=>String(e[k]||'').trim()))continue;const o=st[e.id]=st[e.id]||{n:0,reps:0,kg:0,m:0,cal:0,last:''};o.n++;
     const se=Number(e.series)||1,re=Number(e.reps)||0;o.reps+=se*re;o.kg=Math.max(o.kg,Number(e.kg)||0);o.m+=Number(e.metros)||0;o.cal+=Number(e.cal)||0;if(l.fecha>o.last)o.last=l.fecha}
   const rows=Object.entries(st).sort((a,b)=>b[1].n-a[1].n).slice(0,12);
-  if(!rows.length)return '<p class="muted">Al registrar, añade los movimientos con sus iconos y aquí verás cuántas veces, reps y tu mejor peso.</p>';
+  if(!rows.length)return '<p class="muted">Aquí salen solo los movimientos en los que apuntas algo (series, reps, kg, metros o calorías): cuántas veces, reps y tu mejor peso.</p>';
   return `<table><tr><th></th><th>Movimiento</th><th class="n">Veces</th><th class="n">Reps</th><th class="n">Máx.</th></tr>${rows.map(([id,o])=>`<tr><td style="width:34px;color:var(--blue)">${icon(LIBi[id][3],22)}</td><td>${esc(LIBi[id][1])}</td><td class="n">${o.n}</td><td class="n">${o.reps||'—'}</td><td class="n">${o.kg?o.kg+' kg':o.m?Math.round(o.m)+' m':o.cal?o.cal+' cal':'—'}</td></tr>`).join('')}</table>`;
 }
 function vStats(){

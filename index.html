@@ -350,7 +350,7 @@ function quitarLogin(){const d=document.getElementById('login');if(d)d.remove()}
 function mostrarNoAutorizado(em,auth,au){const d=pantalla('<div style="max-width:340px"><h1 style="font:900 26px Montserrat,sans-serif">Esta app es solo para Mai y Adri</h1><p style="color:#c3a9d8">Has entrado como <b>'+em.replace(/[<>&"]/g,'')+'</b>, y Mai y Adri ya tienen su cuenta unida. Entra con la cuenta de Google de Mai o de Adri.</p><button id="g-out" style="min-height:50px;width:100%;border:0;border-radius:12px;background:#ff2d55;color:#fff;font:800 16px Montserrat,sans-serif">Cambiar de cuenta</button></div>');d.querySelector('#g-out').onclick=async()=>{await au.signOut(auth);location.reload()}}
 (function(){
   const V='12.19.0', U=n=>`https://www.gstatic.com/firebasejs/${V}/firebase-${n}.js`;
-  const MODELOS=['gemini-flash-latest','gemini-flash-lite-latest','gemini-3-flash-preview','gemini-2.5-flash-lite'];
+  const MODELOS=['gemini-flash-lite-latest','gemini-flash-latest','gemini-3-flash-preview','gemini-2.5-flash-lite'];
   let listo=null;
   function iniciar(){
     if(listo)return listo;
@@ -419,7 +419,7 @@ function mostrarNoAutorizado(em,auth,au){const d=pantalla('<div style="max-width
     let bueno=null;
     async function conModelo(fn){
       const lista=bueno?[bueno,...MODELOS.filter(m=>m!==bueno)]:MODELOS;let ult;
-      for(const m of lista){try{const r=await fn(m);bueno=m;return r}catch(e){ult=e;const msg=String(e&&e.message||'');if(!/not found|404|unsupported|is not available|no longer available|NOT_FOUND|429|overloaded|503|UNAVAILABLE|RESOURCE_EXHAUSTED|timeout/i.test(msg))break}}
+      for(const m of lista){try{const r=await Promise.race([fn(m),new Promise((_,ko)=>setTimeout(()=>ko(new Error('timeout del modelo '+m)),30000))]);bueno=m;return r}catch(e){ult=e;const msg=String(e&&e.message||'');if(!/not found|404|unsupported|is not available|no longer available|NOT_FOUND|429|overloaded|503|UNAVAILABLE|RESOURCE_EXHAUSTED|timeout/i.test(msg))break}}
       const msg=String(ult&&ult.message||'');throw{code:/quota|RESOURCE_EXHAUSTED|exceeded/i.test(msg)?'cupo':/429|overloaded|503|UNAVAILABLE/i.test(msg)?'rate_limited':/App Check/i.test(msg)?'IA bloqueada por App Check':'unavailable',message:msg};
     }
     async function partes(texto,imgs){const p=[{text:texto}];for(const b of (imgs||[]))p.push({inlineData:{mimeType:b.type||'image/jpeg',data:await b64(b)}});return p}
@@ -676,7 +676,7 @@ async function connectAI(){try{const sm=await CL.use('sample');if(sm){S.ai=sm;re
 function dataURLtoBlob(u){const[h,b]=u.split(',');const bin=atob(b);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/:(.*?);/)||[])[1]||'image/jpeg'})}
 function msgCupo(){return 'Hoy ya habéis usado todas las consultas gratis a Lauri. Vuelvo a estar disponible mañana (el cupo se renueva cada día). Mientras, todo lo demás de la app funciona.'}
 async function lauriRellena(){
-  if(!S.ai||!F.foto)return;readForm();
+  if(!F.foto)return;if(!S.ai){F.errIA='La IA no está disponible en este móvil ahora mismo (¿sin conexión o sin entrar con Google?).';drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);return}readForm();F.errIA='';
   const b=$('#f-ia-btn');if(b){b.disabled=true;b.textContent='Lauri está leyendo…'}else toast('Lauri está leyendo la pizarra…');
   const prompt=`Eres Lauri, coach de CrossFit. Lee esta foto de una pizarra de box (puede estar escrita a mano con rotulador, torcida, con reflejos y con abreviaturas de CrossFit como T2B, C2B, DU, WB, KB, HSPU, MU, OHS, G2O, Cal, RX, SC, AMRAP, EMOM, FT, cap, 21-15-9, x3). Transcribe lo que ponga aunque no sea perfecto y devuelve SOLO un JSON: {"titulo": nombre corto del WOD (si tiene nombre, ese), "wod": el WOD tal como está escrito, en líneas separadas por \\n, "tiempo": "mm:ss" si aparece apuntado el resultado de ${P[F.quien].n}, si no "", "rondas": número o "", "reps": número o "", "kg": número o "", "movimientos": [{"id": uno de estos ids si aparece en la pizarra: ${LIB.map(x=>x[0]).join(", ")}, "reps": número o "", "kg": número o ""}]}. Si un dato no se lee o no aparece, déjalo vacío; no inventes nada.`;
   try{const r=await S.ai.json(prompt,{images:[dataURLtoBlob(F.fotoIA||F.foto)]});
@@ -684,7 +684,7 @@ async function lauriRellena(){
       F.res={tiempo:String(r.tiempo||F.res.tiempo||''),rondas:String(r.rondas||F.res.rondas||''),reps:String(r.reps||F.res.reps||''),kg:String(r.kg||F.res.kg||'')};
       if(Array.isArray(r.movimientos)){F.ejercicios=F.ejercicios||[];for(const m of r.movimientos.slice(0,12)){if(m&&LIBi[m.id]&&!F.ejercicios.some(e=>e.id===m.id))F.ejercicios.push({id:m.id,reps:m.reps?String(m.reps):'',kg:m.kg?String(m.kg):''})}}
       F.leido=true;drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);toast('Pizarra leída: revisa y guarda')}
-  }catch(e){toast(e&&e.code==='cupo'?msgCupo()+' Escríbelo a mano.':e&&e.code==='rate_limited'?'Lauri está saturada ahora mismo: escríbelo a mano o prueba en un rato':'No he podido leer la pizarra ('+String((e&&(e.code||e.message))||'error').slice(0,60)+'): escríbelo a mano');console.warn('pizarra',e);F.modo='mano';drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null)}
+  }catch(e){const m=e&&e.code==='cupo'?msgCupo():e&&e.code==='rate_limited'?'Lauri está saturada ahora mismo: prueba en un rato.':'No he podido leer la pizarra. Detalle: '+String((e&&(e.message||e.code))||'error').slice(0,160);F.errIA=m;toast('No he podido leer la pizarra');console.warn('pizarra',e);drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null)}
 }
 async function connect(){
   let db=null; try{db=await CL.use('db')}catch(e){db=null}
@@ -1167,7 +1167,7 @@ function drawForm(w){
   <div class="seg" style="margin-bottom:10px"><button class="${F.modo!=='mano'?'on':''}" data-modo="foto">📸 Foto de la pizarra</button><button class="${F.modo==='mano'?'on':''}" data-modo="mano">✍️ Escribirlo a mano</button></div>
   ${F.modo!=='mano'?`<label class="btn pri" for="f-foto" style="width:100%;cursor:pointer">${F.foto?'Cambiar foto':'Hacer o elegir foto de la pizarra'}</label><input id="f-foto" type="file" accept="image/*" style="position:absolute;left:-9999px">
    ${F.foto?`<img class="ph" src="${F.foto}" alt="Pizarra">`:''}
-   ${S.ai?lauri(F.foto?(F.leido?'He leído la pizarra: revisa abajo el WOD y tu resultado, y corrige lo que haga falta.':'<button class="btn sm pri" id="f-ia-btn" data-act="ia">Lauri, lee la pizarra</button>'):'Haz la foto y la leo yo: te relleno el WOD y, si está apuntado, tu resultado.'):'<p class="small">Escribe abajo el resultado; la foto queda guardada con el entreno.</p>'}`:''}
+   ${S.ai?lauri(F.foto?(F.leido?'He leído la pizarra: revisa abajo el WOD y tu resultado, y corrige lo que haga falta.':(F.errIA?'<span class="warn">'+esc(F.errIA)+'</span><br>':'')+'<button class="btn sm pri" id="f-ia-btn" data-act="ia">'+(F.errIA?'Reintentar':'Lauri, lee la pizarra')+'</button> <span class="small">o escríbelo a mano abajo</span>'):'Haz la foto y la leo yo: te relleno el WOD y, si está apuntado, tu resultado.'):'<p class="small">Escribe abajo el resultado; la foto queda guardada con el entreno.</p>'}`:''}
   <label class="f" for="f-wod">El WOD${F.modo!=='mano'?' (lo rellena Lauri desde la foto)':''}</label><textarea id="f-wod" placeholder="p. ej. 21-15-9 thrusters 30 kg y pull-ups">${esc(F.wod||'')}</textarea>
   <label class="f" for="f-tit">Nombre corto</label><input id="f-tit" value="${esc(F.titulo)}" placeholder="p. ej. WOD lunes: Fran">
   <label class="f" for="f-fecha">Fecha</label><input id="f-fecha" type="date" value="${esc(F.fecha)}">
@@ -1363,7 +1363,7 @@ document.addEventListener('change',async e=>{
   if(['tm-m','tm-w','tm-r','tm-n'].includes(e.target.id)){tmRead();return}
   if(e.target.id==='f-mov'&&e.target.value){const m=e.target.value;readForm();
     $('#f-sug').innerHTML=lauri(`Para <b>${esc(MVi[m]?.nombre||m)}</b> te propongo:`)+`<div class="row">${SUBS[m].map((s,i)=>`<button class="btn sm" data-sub="${m}|${i}">${esc(s[0])}${s[1]==='oficial'?' · oficial':''}</button>`).join('')}</div>`;}
-  if(e.target.id==='f-foto'&&e.target.files[0]){try{readForm();F.foto=await compress(e.target.files[0]);try{F.fotoIA=await compress(e.target.files[0],1800,.85)}catch(_){F.fotoIA=null}F.leido=false;drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);if(S.ai)lauriRellena()}catch(err){toast('No he podido leer la foto')}}
+  if(e.target.id==='f-foto'&&e.target.files[0]){try{readForm();F.foto=await compress(e.target.files[0]);try{F.fotoIA=await compress(e.target.files[0],1800,.85)}catch(_){F.fotoIA=null}F.leido=false;drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);lauriRellena()}catch(err){toast('No he podido leer la foto')}}
 });
 render();
 connect();

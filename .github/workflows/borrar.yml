@@ -1,0 +1,25 @@
+name: borrar-pruebas
+on:
+  push:
+    paths: ['avisos/borrar.mjs']
+permissions:
+  contents: write
+jobs:
+  borrar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Borrar datos de prueba
+        if: hashFiles('avisos/borrar.mjs') != ''
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          cd avisos && npm install --no-audit --no-fund >/dev/null 2>&1 && cd ..
+          node avisos/borrar.mjs | tee /tmp/out.txt
+          r=$(grep RESULTADO /tmp/out.txt)
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git rm -q avisos/borrar.mjs .github/workflows/borrar.yml
+          echo "$(date -u +%FT%TZ) $r" > avisos/borrado.txt
+          git add avisos/borrado.txt
+          git commit -qm "Datos de prueba borrados (limpieza automática)"
+          git push

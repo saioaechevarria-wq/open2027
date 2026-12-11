@@ -1242,6 +1242,20 @@ function openLog(o){
   if(o.notas)F.notas=o.notas;
   drawForm(w);
 }
+const RES_IN={
+ t:()=>`<div><span class="small">Tiempo (escribe 1234 = 12:34)</span><input id="f-t" inputmode="numeric" placeholder="12:34" value="${esc(F.res.tiempo||'')}"></div>`,
+ r:()=>`<div><span class="small">Rondas</span><input id="f-r" type="number" inputmode="numeric" min="0" value="${esc(F.res.rondas||'')}"></div>`,
+ reps:(n)=>`<div><span class="small">${n||'Reps'}</span><input id="f-reps" type="number" inputmode="numeric" min="0" value="${esc(F.res.reps||'')}"></div>`,
+ kg:()=>`<div><span class="small">Kg</span><input id="f-kg" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(F.res.kg||'')}"></div>`};
+function resForm(w){
+  const p=w&&w.puntua;
+  if(!p)return `<label class="f">Resultado</label><div class="g2">${RES_IN.t()}${RES_IN.r()}${RES_IN.reps()}${RES_IN.kg()}</div>`;
+  if(p==='tiempo o reps'){if(F.fin===undefined)F.fin=F.res.reps&&!F.res.tiempo?false:true;
+    return `<label class="f">¿Lo terminaste antes del límite${w.cap_min?` (${esc(String(w.cap_min))}')`:''}?</label><div class="seg"><button class="${F.fin?'on':''}" data-fin="1">Sí, lo terminé</button><button class="${F.fin?'':'on'}" data-fin="0">No, se acabó el tiempo</button></div>
+     <div class="g2" style="margin-top:8px">${F.fin?RES_IN.t():RES_IN.reps('Reps totales hechas')}</div><p class="small">${F.fin?'Pon tu tiempo final.':'Pon todas las reps que hiciste hasta el límite. Terminar siempre puntúa mejor que no terminar.'}</p>`}
+  const parts={'tiempo':[RES_IN.t()],'reps':[RES_IN.reps('Reps totales')],'kg':[RES_IN.kg()],'tiempo y kg':[RES_IN.t(),RES_IN.kg()],'reps y kg':[RES_IN.reps('Reps totales'),RES_IN.kg()]}[p]||[RES_IN.t(),RES_IN.r(),RES_IN.reps(),RES_IN.kg()];
+  return `<label class="f">Resultado</label><div class="g2">${parts.join('')}</div>${p==='reps'?'<p class="small">Cuenta todas las reps del workout, no las rondas.</p>':''}`;
+}
 const OPEN_HEAD=w=>`<div class="card" style="margin:0 0 10px;padding:12px"><b>Open ${esc(w.id)}</b> <span class="small">· ${esc(w.tipo||'')}${w.cap_min?` · ${esc(String(w.cap_min))}'`:''}</span><p class="small" style="margin:4px 0 0">El workout ya está guardado: solo apunta tu resultado.</p></div>`;
 function drawForm(w){
   const conocido=!!(w&&F.wodId&&(F.tipo==='open'||F.tipo==='pareja'));
@@ -1254,11 +1268,7 @@ function drawForm(w){
   <label class="f" for="f-wod">El WOD${F.modo!=='mano'?' (lo rellena Lauri desde la foto)':''}</label><textarea id="f-wod" placeholder="p. ej. 21-15-9 thrusters 30 kg y pull-ups">${esc(F.wod||'')}</textarea>
   <label class="f" for="f-tit">Nombre corto</label><input id="f-tit" value="${esc(F.titulo)}" placeholder="p. ej. WOD lunes: Fran">`}
   <label class="f" for="f-fecha">Fecha</label><input id="f-fecha" type="date" value="${esc(F.fecha)}">
-  <label class="f">Resultado</label><div class="g2">
-   <div><span class="small">Tiempo (escribe 1234 = 12:34)</span><input id="f-t" inputmode="numeric" placeholder="12:34" value="${esc(F.res.tiempo||'')}"></div>
-   <div><span class="small">Rondas</span><input id="f-r" type="number" inputmode="numeric" min="0" value="${esc(F.res.rondas||'')}"></div>
-   <div><span class="small">Reps</span><input id="f-reps" type="number" inputmode="numeric" min="0" value="${esc(F.res.reps||'')}"></div>
-   <div><span class="small">Kg</span><input id="f-kg" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(F.res.kg||'')}"></div></div>
+  ${resForm(conocido?w:null)}
   <label class="f" for="f-rpe">Esfuerzo (1 = paseo, 10 = a muerte)</label><input id="f-rpe" type="number" inputmode="numeric" min="1" max="10" value="${esc(F.rpe||'')}">
   ${conocido?'':`  <label class="f">Movimientos que has hecho</label>
   <div id="f-ejs">${(F.ejercicios||[]).map((e,i)=>{const L=LIBi[e.id]||[e.id,e.id,'','body','reps'];const med=L[4];
@@ -1280,13 +1290,13 @@ function drawForm(w){
 }
 function readForm(){
   F.titulo=(($('#f-tit')||{}).value||'').trim()||F.titulo;F.fecha=$('#f-fecha').value||today();
-  F.res={tiempo:$('#f-t').value.trim(),rondas:$('#f-r').value,reps:$('#f-reps').value,kg:$('#f-kg').value};
+  const gv=id=>(($(id)||{}).value||'').trim();F.res={tiempo:gv('#f-t'),rondas:gv('#f-r'),reps:gv('#f-reps'),kg:gv('#f-kg')};if(F.fin===true)F.res.reps='';if(F.fin===false)F.res.tiempo='';
   F.notas=$('#f-notas').value; F.rpe=$('#f-rpe').value; F.molestia=(($('#f-mol')||{}).value||'').trim(); F.wod=($('#f-wod')||{}).value||F.wod||'';
   document.querySelectorAll('[data-creps]').forEach(i=>{F.cambios[+i.dataset.creps].reps=i.value});
   document.querySelectorAll('[data-ej]').forEach(i=>{const[k,f]=i.dataset.ej.split('|');if(F.ejercicios&&F.ejercicios[+k])F.ejercicios[+k][f]=i.value});
   const q=$('#mv-q');if(q)F.q=q.value;
 }
-function score(l){const r=l.res||{};if(r.tiempo&&/^\d+:\d{2}$/.test(r.tiempo)){const[m,s]=r.tiempo.split(':').map(Number);return{v:m*60+s,low:true}}const reps=(Number(r.rondas)||0)*1000+(Number(r.reps)||0);if(reps)return{v:reps,low:false};if(r.kg)return{v:Number(r.kg),low:false};return null}
+function score(l){const r=l.res||{};if(r.tiempo&&/^\d+:\d{2}$/.test(r.tiempo)){const[m,s]=r.tiempo.split(':').map(Number);return{v:1e9-(m*60+s),low:false,fin:true}}const reps=(Number(r.rondas)||0)*1000+(Number(r.reps)||0);if(reps)return{v:reps,low:false};if(r.kg)return{v:Number(r.kg),low:false};return null}
 async function compress(file,max=720,q=.6){
   const url=URL.createObjectURL(file);const img=new Image();
   await new Promise((ok,ko)=>{img.onload=ok;img.onerror=ko;img.src=url});
@@ -1419,6 +1429,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.cat){readForm();F.cat=t.dataset.cat;drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);return}
   if(t.dataset.addmov){readForm();const id=t.dataset.addmov;F.ejercicios=F.ejercicios||[];const k=F.ejercicios.findIndex(e=>e.id===id);if(k>=0)F.ejercicios.splice(k,1);else F.ejercicios.push({id});drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);return}
   if(t.dataset.ejdel!==undefined){readForm();F.ejercicios.splice(+t.dataset.ejdel,1);drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);return}
+  if(t.dataset.fin!==undefined){readForm();F.fin=t.dataset.fin==='1';drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);return}
   if(t.dataset.modo){readForm();F.modo=t.dataset.modo;drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);return}
   if(a==='visto'){LS.set('open27_seen_'+S.me,Date.now());render();return}
   if(t.dataset.goto){$('#sheet').classList.remove('on');show(t.dataset.goto);return}

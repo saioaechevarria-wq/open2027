@@ -891,8 +891,10 @@ function clasif27(){
     const m=mejor(S.logs.filter(l=>l.quien==='mai'&&l.tipo==='open'&&l.wodId===w.id));
     const a=mejor(S.logs.filter(l=>l.quien==='adri'&&l.tipo==='open'&&l.wodId===w.id));
     const p=mejor(S.logs.filter(l=>l.tipo==='pareja'&&l.wodId===w.id));
-    const sm=m&&score(m),sa=a&&score(a);let gan='';
-    if(sm&&sa&&sm.low===sa.low&&sm.v!==sa.v){const mai=sm.low?sm.v<sa.v:sm.v>sa.v;mai?gM++:gA++;gan=mai?'mai':'adri'}
+    let gan='';const wins=[];
+    {const best=q=>{const L=S.logs.filter(l=>l.quien===q&&l.tipo==='open'&&l.wodId===w.id).map(partes);return L.length?L[0].map((_,i)=>{const v=L.map(x=>x[i]).filter(x=>x!=null);return v.length?Math.max(...v):null}):[]};
+     const bm=best('mai'),ba=best('adri');bm.forEach((v,i)=>{const u=ba[i];if(v!=null&&u!=null&&v!==u){const x=v>u?'mai':'adri';x==='mai'?gM++:gA++;wins.push(x)}});
+     if(wins.length&&wins.every(x=>x===wins[0]))gan=wins[0]}
     const c=(l,wh)=>l?`<span class="${gan===wh?'who-'+wh:''}">${(resTxt(l)||'hecho')}</span>`:'<span class="small">—</span>';
     return `<tr><td><b>${esc(w.id)}</b></td><td>${c(m,'mai')}</td><td>${c(a,'adri')}</td><td>${p?(resTxt(p)||'hecho'):'<span class="small">—</span>'}</td></tr>`}).join('');
   return `<div class="card" style="border-color:var(--gold)"><h2>Clasificación Open 2027</h2>
@@ -1246,15 +1248,17 @@ const RES_IN={
  t:()=>`<div><span class="small">Tiempo (escribe 1234 = 12:34)</span><input id="f-t" inputmode="numeric" placeholder="12:34" value="${esc(F.res.tiempo||'')}"></div>`,
  r:()=>`<div><span class="small">Rondas</span><input id="f-r" type="number" inputmode="numeric" min="0" value="${esc(F.res.rondas||'')}"></div>`,
  reps:(n)=>`<div><span class="small">${n||'Reps'}</span><input id="f-reps" type="number" inputmode="numeric" min="0" value="${esc(F.res.reps||'')}"></div>`,
- kg:()=>`<div><span class="small">Kg</span><input id="f-kg" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(F.res.kg||'')}"></div>`};
+ kg:(n)=>`<div><span class="small">${n||'Kg'}</span><input id="f-kg" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(F.res.kg||'')}"></div>`};
 function resForm(w){
   const p=w&&w.puntua;
   if(!p)return `<label class="f">Resultado</label><div class="g2">${RES_IN.t()}${RES_IN.r()}${RES_IN.reps()}${RES_IN.kg()}</div>`;
-  if(p==='tiempo o reps'){if(F.fin===undefined)F.fin=F.res.reps&&!F.res.tiempo?false:true;
+  const lnm=dosPartes(w)&&liftDe(w)?((RMS.find(r=>r[0]===liftDe(w))||[])[1]||liftDe(w)):'';const kgLab=lnm?`Kg del 1RM de ${esc(lnm)} (2ª parte)`:'Kg';
+  const rmChk=dosPartes(w)&&liftDe(w)?(()=>{const id=liftDe(w),nm=(RMS.find(r=>r[0]===id)||[])[1]||id,rm=Number((S.perfiles[S.me].rm||{})[id])||0;return `<label class="small" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="f-rmup" ${F.rmUp===false?'':'checked'} style="width:auto;min-height:0"> Si el peso supera tu RM de ${esc(nm)} (${rm?rm+' kg':'sin apuntar'}), guardarlo como tu nuevo RM</label>`})():'';
+  if(p==='tiempo o reps'||p==='tiempo y kg'){if(F.fin===undefined)F.fin=F.res.reps&&!F.res.tiempo?false:true;
     return `<label class="f">¿Lo terminaste antes del límite${w.cap_min?` (${esc(String(w.cap_min))}')`:''}?</label><div class="seg"><button class="${F.fin?'on':''}" data-fin="1">Sí, lo terminé</button><button class="${F.fin?'':'on'}" data-fin="0">No, se acabó el tiempo</button></div>
-     <div class="g2" style="margin-top:8px">${F.fin?RES_IN.t():RES_IN.reps('Reps totales hechas')}</div><p class="small">${F.fin?'Pon tu tiempo final.':'Pon todas las reps que hiciste hasta el límite. Terminar siempre puntúa mejor que no terminar.'}</p>`}
-  const parts={'tiempo':[RES_IN.t()],'reps':[RES_IN.reps('Reps totales')],'kg':[RES_IN.kg()],'tiempo y kg':[RES_IN.t(),RES_IN.kg()],'reps y kg':[RES_IN.reps('Reps totales'),RES_IN.kg()]}[p]||[RES_IN.t(),RES_IN.r(),RES_IN.reps(),RES_IN.kg()];
-  return `<label class="f">Resultado</label><div class="g2">${parts.join('')}</div>${p==='reps'?'<p class="small">Cuenta todas las reps del workout, no las rondas.</p>':''}`;
+     <div class="g2" style="margin-top:8px">${F.fin?RES_IN.t():RES_IN.reps('Reps totales hechas')}${p==='tiempo y kg'?RES_IN.kg(kgLab):''}</div><p class="small">${F.fin?'Pon tu tiempo final.':'Pon todas las reps que hiciste hasta el límite. Terminar siempre puntúa mejor que no terminar.'}${p==='tiempo y kg'?' En kg, tu 1RM de la segunda parte.':''}</p>${rmChk}`}
+  const parts={'tiempo':[RES_IN.t()],'reps':[RES_IN.reps('Reps totales')],'reps y kg':[RES_IN.reps('Reps totales (1ª parte)'),RES_IN.kg(kgLab)],'kg':[RES_IN.kg('Kg · peso máximo levantado')]}[p]||[RES_IN.t(),RES_IN.r(),RES_IN.reps(),RES_IN.kg()];
+  return `<label class="f">Resultado</label><div class="g2">${parts.join('')}</div>${p==='reps'?'<p class="small">Cuenta todas las reps del workout, no las rondas.</p>':''}${p==='reps y kg'?'<p class="small">Cada parte cuenta por separado: las reps de la primera y el 1RM de la segunda.</p>':''}${rmChk}`;
 }
 const OPEN_HEAD=w=>`<div class="card" style="margin:0 0 10px;padding:12px"><b>Open ${esc(w.id)}</b> <span class="small">· ${esc(w.tipo||'')}${w.cap_min?` · ${esc(String(w.cap_min))}'`:''}</span><p class="small" style="margin:4px 0 0">El workout ya está guardado: solo apunta tu resultado.</p></div>`;
 function drawForm(w){
@@ -1290,13 +1294,21 @@ function drawForm(w){
 }
 function readForm(){
   F.titulo=(($('#f-tit')||{}).value||'').trim()||F.titulo;F.fecha=$('#f-fecha').value||today();
-  const gv=id=>(($(id)||{}).value||'').trim();F.res={tiempo:gv('#f-t'),rondas:gv('#f-r'),reps:gv('#f-reps'),kg:gv('#f-kg')};if(F.fin===true)F.res.reps='';if(F.fin===false)F.res.tiempo='';
+  const gv=id=>(($(id)||{}).value||'').trim();F.res={tiempo:gv('#f-t'),rondas:gv('#f-r'),reps:gv('#f-reps'),kg:gv('#f-kg')};if(F.fin===true)F.res.reps='';if(F.fin===false)F.res.tiempo='';{const c=$('#f-rmup');if(c)F.rmUp=c.checked}
   F.notas=$('#f-notas').value; F.rpe=$('#f-rpe').value; F.molestia=(($('#f-mol')||{}).value||'').trim(); F.wod=($('#f-wod')||{}).value||F.wod||'';
   document.querySelectorAll('[data-creps]').forEach(i=>{F.cambios[+i.dataset.creps].reps=i.value});
   document.querySelectorAll('[data-ej]').forEach(i=>{const[k,f]=i.dataset.ej.split('|');if(F.ejercicios&&F.ejercicios[+k])F.ejercicios[+k][f]=i.value});
   const q=$('#mv-q');if(q)F.q=q.value;
 }
 function score(l){const r=l.res||{};if(r.tiempo&&/^\d+:\d{2}$/.test(r.tiempo)){const[m,s]=r.tiempo.split(':').map(Number);return{v:1e9-(m*60+s),low:false,fin:true}}const reps=(Number(r.rondas)||0)*1000+(Number(r.reps)||0);if(reps)return{v:reps,low:false};if(r.kg)return{v:Number(r.kg),low:false};return null}
+/* Workouts de dos partes (p. ej. 15.1 + 15.1a): cada parte cuenta por separado */
+const wodDe=l=>l&&l.wodId?allW().find(x=>x.id===l.wodId):null;
+const dosPartes=w=>!!(w&&/ y kg$/.test(w.puntua||''));
+const liftDe=w=>{const ids=RMS.map(r=>r[0]);return [...(w.movimientos||[])].reverse().find(m=>ids.includes(m))||null};
+function partes(l){const w=wodDe(l);if(!dosPartes(w)){const s=score(l);return [s?s.v:null]}
+  const a=score({res:{...(l.res||{}),kg:''}}),kg=Number((l.res||{}).kg)||0;return [a?a.v:null,kg||null]}
+function mejoraAlguna(log,prev){const p=partes(log),pp=prev.map(partes);
+  return p.some((v,i)=>{if(v==null)return false;const ant=pp.map(x=>x[i]).filter(x=>x!=null);return ant.length&&v>Math.max(...ant)})}
 async function compress(file,max=720,q=.6){
   const url=URL.createObjectURL(file);const img=new Image();
   await new Promise((ok,ko)=>{img.onload=ok;img.onerror=ko;img.src=url});
@@ -1437,9 +1449,10 @@ document.addEventListener('click',async e=>{
   if(t.dataset.cdel!==undefined){readForm();F.cambios.splice(+t.dataset.cdel,1);drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);return}
   if(t.dataset.sub!==undefined){readForm();const[m,i]=t.dataset.sub.split('|');const s=SUBS[m][+i];F.cambios.push({de:m,a:s[0],tipo:s[1],reps:''});drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);return}
   if(a==='save'){
-    readForm();if(F.wodId&&(F.tipo==='open'||F.tipo==='pareja')&&!F.res.tiempo&&!F.res.rondas&&!F.res.reps&&!F.res.kg){toast('Apunta tu resultado: tiempo, rondas, reps o kg');return}const antes=sesiones(F.quien).length;const log={...F,ts:F.ts||Date.now()};delete log.fotoIA;if(F.editando){delete log.editando;log.editado=Date.now()}
-    if(log.wodId||log.benchId){const prev=S.logs.filter(l=>l.quien===log.quien&&((log.wodId&&l.wodId===log.wodId)||(log.benchId&&l.benchId===log.benchId)));const sc=score(log);if(sc&&prev.length){const best=prev.map(score).filter(Boolean);if(best.length&&(sc.low?sc.v<Math.min(...best.map(b=>b.v)):sc.v>Math.max(...best.map(b=>b.v))))log.pr=true}}
+    readForm();if(F.wodId&&(F.tipo==='open'||F.tipo==='pareja')&&!F.res.tiempo&&!F.res.rondas&&!F.res.reps&&!F.res.kg){toast('Apunta tu resultado: tiempo, rondas, reps o kg');return}const antes=sesiones(F.quien).length;const log={...F,ts:F.ts||Date.now()};delete log.fotoIA;delete log.rmUp;if(F.editando){delete log.editando;log.editado=Date.now()}
+    if(log.wodId||log.benchId){const prev=S.logs.filter(l=>l.quien===log.quien&&((log.wodId&&l.wodId===log.wodId)||(log.benchId&&l.benchId===log.benchId)));if(prev.length&&mejoraAlguna(log,prev))log.pr=true}
     if(log.editado&&await saveLog(log)){$('#sheet').classList.remove('on');toast('Cambios guardados');render();return}
+    {const w2=wodDe(log),id=dosPartes(w2)&&liftDe(w2),kg=Number(log.res.kg)||0,pf=S.perfiles[log.quien];if(id&&F.rmUp!==false&&kg>(Number(pf.rm[id])||0)){pf.rm[id]=kg;savePerfil(log.quien);setTimeout(()=>toast('Nuevo RM de '+((RMS.find(r=>r[0]===id)||[])[1]||id)+': '+kg+' kg'),2600)}}
     if(!log.editado&&await saveLog(log)){avisar(log);confeti();setTimeout(()=>subida(log.quien,antes),400);toast(log.pr?'¡Récord personal! Sesión terminada: +'+(PTS[log.tipo]||0)+' puntos':'¡Sesión terminada! +'+(PTS[log.tipo]||0)+' puntos')}return}
   if(a==='savereto'){const v=Number($('#r-v').value);if(!v){toast('Escribe tu marca');return}const log={...F,res:{valor:v},ts:Date.now()};if(await saveLog(log)){$('#sheet').classList.remove('on');toast('Marca apuntada. +'+PTS.reto)}return}
   if(a==='saverm1'){const l=$('#rm-l').value,k=Number($('#rm-k').value);if(!k){toast('Escribe los kg');return}const old=Number(S.perfiles[S.me].rm[l])||0;const log={...F,lift:l,titulo:'RM '+(RMS.find(r=>r[0]===l)||[])[1],res:{kg:k},pr:old>0&&k>old,ts:Date.now()};if(await saveLog(log)){if(k>old){S.perfiles[S.me].rm[l]=k;await savePerfil(S.me)}$('#sheet').classList.remove('on');toast(log.pr?'¡Nuevo RM!':'RM guardado')}return}

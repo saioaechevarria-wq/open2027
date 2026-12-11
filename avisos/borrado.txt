@@ -1,1 +1,1 @@
-2026-12-08T21:14:57Z RESULTADO 1 0
+2026-12-11T13:34:06Z RESULTADO antes: config=1 lauri=1 perfiles=1 | colecciones restantes: 0 | plazas ocupadas: ninguna

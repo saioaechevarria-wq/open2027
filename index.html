@@ -886,20 +886,19 @@ function clasif27(){
   if(!S.open27.length)return '';
   const ws=[...S.open27].sort((a,b)=>String(a.id).localeCompare(String(b.id)));
   const mejor=(L)=>{const X=L.map(l=>({l,s:score(l)})).filter(x=>x.s);if(!X.length)return L[0]||null;return X.sort((a,b)=>a.s.low?a.s.v-b.s.v:b.s.v-a.s.v)[0].l};
-  let gM=0,gA=0,pos=0,nPos=0;
+  let gM=0,gA=0;
   const filas=ws.map(w=>{
     const m=mejor(S.logs.filter(l=>l.quien==='mai'&&l.tipo==='open'&&l.wodId===w.id));
     const a=mejor(S.logs.filter(l=>l.quien==='adri'&&l.tipo==='open'&&l.wodId===w.id));
     const p=mejor(S.logs.filter(l=>l.tipo==='pareja'&&l.wodId===w.id));
     const sm=m&&score(m),sa=a&&score(a);let gan='';
     if(sm&&sa&&sm.low===sa.low&&sm.v!==sa.v){const mai=sm.low?sm.v<sa.v:sm.v>sa.v;mai?gM++:gA++;gan=mai?'mai':'adri'}
-    const pu=p&&p.res&&p.res.puesto?Number(p.res.puesto):null;if(pu){pos+=pu;nPos++}
     const c=(l,wh)=>l?`<span class="${gan===wh?'who-'+wh:''}">${(resTxt(l)||'hecho')}</span>`:'<span class="small">—</span>';
-    return `<tr><td><b>${esc(w.id)}</b></td><td>${c(m,'mai')}</td><td>${c(a,'adri')}</td><td>${p?(resTxt(p)||'hecho'):'<span class="small">—</span>'}</td><td>${pu?'#'+pu:'<span class="small">—</span>'}</td></tr>`}).join('');
+    return `<tr><td><b>${esc(w.id)}</b></td><td>${c(m,'mai')}</td><td>${c(a,'adri')}</td><td>${p?(resTxt(p)||'hecho'):'<span class="small">—</span>'}</td></tr>`}).join('');
   return `<div class="card" style="border-color:var(--gold)"><h2>Clasificación Open 2027</h2>
-   <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left"><th>WOD</th><th>Mai</th><th>Adri</th><th>Pareja</th><th>Puesto</th></tr></thead><tbody>${filas}</tbody></table></div>
-   <p style="margin-top:10px"><b>Duelo:</b> <span class="who-mai">Mai ${gM}</span> · <span class="who-adri">Adri ${gA}</span>${nPos?` · <b>Suma de puestos de la pareja:</b> ${pos} (en ${nPos} WOD; menos es mejor)`:''}</p>
-   <p class="small">Se actualiza sola en los dos móviles cada vez que registráis un resultado. El puesto oficial lo copiáis de games.crossfit.com cuando salga, en el mismo registro (botón Editar).</p></div>`;
+   <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left"><th>WOD</th><th>Mai</th><th>Adri</th><th>Pareja</th></tr></thead><tbody>${filas}</tbody></table></div>
+   <p style="margin-top:10px"><b>Duelo:</b> <span class="who-mai">Mai ${gM}</span> · <span class="who-adri">Adri ${gA}</span></p>
+   <p class="small">Se actualiza sola en los dos móviles cada vez que registráis un resultado.</p></div>`;
 }
 
 /* ---------- Retest: el mismo Open en la semana 1 y en la semana 8 ---------- */
@@ -1259,7 +1258,7 @@ function drawForm(w){
    <div><span class="small">Tiempo (escribe 1234 = 12:34)</span><input id="f-t" inputmode="numeric" placeholder="12:34" value="${esc(F.res.tiempo||'')}"></div>
    <div><span class="small">Rondas</span><input id="f-r" type="number" inputmode="numeric" min="0" value="${esc(F.res.rondas||'')}"></div>
    <div><span class="small">Reps</span><input id="f-reps" type="number" inputmode="numeric" min="0" value="${esc(F.res.reps||'')}"></div>
-   <div><span class="small">Kg</span><input id="f-kg" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(F.res.kg||'')}"></div></div>${(F.tipo==='open'||F.tipo==='pareja')&&F.wodId?`<label class="f" for="f-pos">Puesto en la clasificación oficial (opcional, cuando salga)</label><input id="f-pos" type="number" inputmode="numeric" min="1" value="${esc(F.res.puesto||'')}">`:''}
+   <div><span class="small">Kg</span><input id="f-kg" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(F.res.kg||'')}"></div></div>
   <label class="f" for="f-rpe">Esfuerzo (1 = paseo, 10 = a muerte)</label><input id="f-rpe" type="number" inputmode="numeric" min="1" max="10" value="${esc(F.rpe||'')}">
   ${conocido?'':`  <label class="f">Movimientos que has hecho</label>
   <div id="f-ejs">${(F.ejercicios||[]).map((e,i)=>{const L=LIBi[e.id]||[e.id,e.id,'','body','reps'];const med=L[4];
@@ -1281,7 +1280,7 @@ function drawForm(w){
 }
 function readForm(){
   F.titulo=(($('#f-tit')||{}).value||'').trim()||F.titulo;F.fecha=$('#f-fecha').value||today();
-  F.res={tiempo:$('#f-t').value.trim(),rondas:$('#f-r').value,reps:$('#f-reps').value,kg:$('#f-kg').value,puesto:($('#f-pos')||{}).value||''};
+  F.res={tiempo:$('#f-t').value.trim(),rondas:$('#f-r').value,reps:$('#f-reps').value,kg:$('#f-kg').value};
   F.notas=$('#f-notas').value; F.rpe=$('#f-rpe').value; F.molestia=(($('#f-mol')||{}).value||'').trim(); F.wod=($('#f-wod')||{}).value||F.wod||'';
   document.querySelectorAll('[data-creps]').forEach(i=>{F.cambios[+i.dataset.creps].reps=i.value});
   document.querySelectorAll('[data-ej]').forEach(i=>{const[k,f]=i.dataset.ej.split('|');if(F.ejercicios&&F.ejercicios[+k])F.ejercicios[+k][f]=i.value});

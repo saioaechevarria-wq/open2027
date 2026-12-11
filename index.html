@@ -344,6 +344,8 @@ details.yrd>summary::after{content:"▾";float:right;color:var(--dim)}details.yr
 .in1 svg{color:#5d5570}
 .in1 .st{font:800 9px Montserrat;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:#1a1426;color:#8d85a0}
 .in1.ok{color:#fff;border-color:#ffc65c;box-shadow:0 0 14px rgba(255,198,92,.3)}.in1.ok svg{color:#ffc65c;filter:drop-shadow(0 0 5px #ffc65c)}.in1.ok .st{background:#7a5a1d;color:#fff1cf}
+#tabs button{position:relative}#tabs button.dot::after{content:"";position:absolute;top:8px;right:calc(50% - 16px);width:9px;height:9px;border-radius:50%;background:var(--neon);box-shadow:0 0 8px var(--neon)}
+body.gated .hero .cta{display:none}
 </style>
 <button class="fab" id="fab" aria-label="Hablar con la coach Lauri"><img id="fab-img" alt="Lauri"></button>
 <div class="toast" id="toast" role="status"></div>
@@ -662,7 +664,11 @@ function parejaSemana(d=new Date()){const k=Math.max(0,semana(d));return PAREJA[
 const OPEN_INSC=new Date(2027,0,7), OPEN_INI=new Date(2027,1,17), INICIO=new Date(2026,11,14);
 
 /* ---------- Estado y almacenamiento ---------- */
-const NIV_INI={mai:{bar_muscle_up:'no',ring_muscle_up:'no',chest_to_bar:'no',hspu:'no',strict_hspu:'no',toes_to_bar:'no',handstand_walk:'no',pull_up:'casi',double_under:'casi',box_jump_over:'si'},adri:{}};
+const NIV_INI={mai:{},adri:{}};
+const NIVEL_CADA=28*864e5;
+const sinNivel=()=>!!S.me&&!S.perfiles[S.me].nivelOk;
+function gateNivel(que){return `<div class="card pri-card" style="text-align:center"><h2>Primero, tu nivel</h2>${lauri('Para '+que+' necesito saber qué movimientos te salen. Son 2 minutos: marcas cada movimiento y pulsas «Mi nivel está al día». Después todo se adapta a ti.')}<button class="btn pri" data-act="irnivel">Hacer mi test de nivel</button></div>`}
+function nivelCard(w){const ok=S.perfiles[w].nivelOk||0;if(!ok)return `<div class="card pri-card"><h2>Paso 1: tu nivel</h2>${lauri('Antes de nada, marca qué movimientos te salen. A partir de ahí adapto los WOD, el aleatorio, la versión de cada Open y los retos. Si mejoras, lo cambias y todo se adapta solo.')}<button class="btn pri" data-act="irnivel">Hacer mi test de nivel</button></div>`;if(Date.now()-ok>NIVEL_CADA)return `<div class="card"><h2>¿Has mejorado algo?</h2><p class="muted">Hace más de 4 semanas que revisaste tu nivel. Si ya te sale algo nuevo, márcalo y lo adapto todo.</p><button class="btn sm" data-act="irnivel">Revisar mi nivel</button> <button class="btn sm" data-act="nivelok">Sigue igual</button></div>`;return ''}
 const defPerfil=(w)=>({niveles:{...(NIV_INI[w]||{})},rm:{},dias:['box','gym','box','descanso','box','gym','descanso']});
 const S={me:null,logs:[],chat:{mai:[],adri:[]},open27:[],parejas:null,ai:null,t0:Date.now(),perfiles:{mai:defPerfil('mai'),adri:defPerfil('adri')},mode:'local',ro:false,db:null,openSel:null};
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -689,7 +695,7 @@ async function saveLog(log){
 async function delLog(id,volver=false){
   const l=[...S.logs,...(S.papelera||[])].find(x=>x.id===id);if(!l)return;
   const n=JSON.parse(JSON.stringify(l));if(volver){delete n.borrado;delete n.borradoTs}else{n.borrado=true;n.borradoTs=Date.now()}
-  if(S.mode==='db'){try{await S.db.collection('registros').doc(id).set(n);toast(volver?'Recuperado':'Movido a la papelera (en Mi nivel puedes recuperarlo)')}catch(e){writeErr(e)}return}
+  if(S.mode==='db'){try{await S.db.collection('registros').doc(id).set(n);toast(volver?'Recuperado':'Movido a la papelera (en Nivel puedes recuperarlo)')}catch(e){writeErr(e)}return}
   const all=[...S.logs,...(S.papelera||[])].map(x=>x.id===id?n:x);LS.set('open27_logs',all);S.logs=all.filter(x=>!x.borrado);S.papelera=all.filter(x=>x.borrado);render();
 }
 async function savePerfil(who){
@@ -807,7 +813,7 @@ function vHoy(){
     plan=`<h3>Descanso</h3>${lauri('Hoy toca descansar. Paseo, movilidad suave y dormir bien también entrenan. Si al final has entrenado, regístralo igual.')}<button class="btn" data-act="log" data-tipo="box">Registrar entreno igualmente</button>`;
   }
   const r=retoDeSemana();
-  const pre=d<INICIO?`<div class="card"><h2>Empezáis el lunes 14</h2><p class="muted">Faltan ${Math.ceil((INICIO-d)/864e5)} días. Mientras: haced el test y apuntad vuestros RM en "Mi nivel".</p></div>`:'';
+  const pre=d<INICIO?`<div class="card"><h2>Empezáis el lunes 14</h2><p class="muted">Faltan ${Math.ceil((INICIO-d)/864e5)} días. Mientras: haced el test y apuntad vuestros RM en "Nivel".</p></div>`:'';
   const hechos=hoyLogs.map(l=>`<li>${esc(l.titulo)} ${resTxt(l)}</li>`).join('');
   const F=fase(d), pw=parejaSemana(d);
   const sems=[...Array(9)].map((_,i)=>{const f=fase(new Date(INICIO.getTime()+i*6048e5));const col={base:'var(--adri)',int:'var(--mai)',sim:'var(--gold)',desc:'var(--ok)'}[f.id];return `<i title="${esc(f.n)}" style="flex:1;height:10px;border-radius:4px;background:${col};opacity:${i===F.k?1:.35};${i===F.k?'outline:2px solid #fff':''}"></i>`}).join('');
@@ -818,7 +824,8 @@ function vHoy(){
     ${hechaP?'<p style="color:var(--ok)"><b>Hecho esta semana ✓</b></p>':''}<button class="btn pri" data-act="log" data-tipo="pareja" data-titulo="Pareja: ${esc(pw.t)}">Registrar WOD en pareja (+${PTS.pareja} a cada uno)</button></div>`;
   const seen=LS.get('open27_seen_'+w,0), nov=S.logs.filter(l=>l.quien===o&&l.ts>seen).sort((a,b)=>b.ts-a.ts);
   const novCard=nov.length?`<div class="card" style="border-color:${P[o].c}"><h2>Novedades de ${P[o].n}</h2><ul class="list">${nov.slice(0,5).map(l=>`<li><b>${esc(l.titulo)}</b> <span class="small">${esc(l.fecha)}</span> ${resTxt(l)}${l.foto?' 📸':''}${l.rpe?` <span class="small">· esfuerzo ${esc(l.rpe)}</span>`:''}${l.molestia?`<div class="warn small">⚠️ Molestia: ${esc(l.molestia)}</div>`:''}${cmts(l)}<button class="btn sm" data-cmt="${esc(l.id)}" style="margin-top:6px">💬 Comentar</button></li>`).join('')}</ul><button class="btn sm" data-act="visto">Visto</button></div>`:'';
-  return `${hero}<div class="card" style="border-color:var(--gold)"><h2>Frase del día</h2>${lauri(esc(fraseHoy()))}${window.activarAvisos&&!LS.get('open27_avisos',null)?'<button class="btn pri" data-act="avisos" style="margin-top:10px">🔔 Recibir la frase cada mañana</button>':''}</div>${novCard}${pre}${faseCard}<div class="card"><h2>Hoy, ${DIAS[di].toLowerCase()} ${d.getDate()}</h2>
+  if(sinNivel())return `${hero}${nivelCard(w)}<div class="card" style="border-color:var(--gold)"><h2>Frase del día</h2>${lauri(esc(fraseHoy()))}${window.activarAvisos&&!LS.get('open27_avisos',null)?'<button class="btn pri" data-act="avisos" style="margin-top:10px">🔔 Recibir la frase cada mañana</button>':''}</div>`;
+  return `${hero}${nivelCard(w)}<div class="card" style="border-color:var(--gold)"><h2>Frase del día</h2>${lauri(esc(fraseHoy()))}${window.activarAvisos&&!LS.get('open27_avisos',null)?'<button class="btn pri" data-act="avisos" style="margin-top:10px">🔔 Recibir la frase cada mañana</button>':''}</div>${novCard}${pre}${faseCard}<div class="card"><h2>Hoy, ${DIAS[di].toLowerCase()} ${d.getDate()}</h2>
     ${plan}
     ${hechos?`<h3>Hecho hoy</h3><ul class="list">${hechos}</ul>`:''}
     <p class="small" style="margin-top:12px">${P[o].n} hoy tiene: <b>${tipoO==='box'?'box':tipoO==='gym'?'gym':'descanso'}</b>.</p></div>
@@ -845,10 +852,10 @@ function sesionGym(w,d){
   const lname=RMS.find(r=>r[0]===lift)?.[1]||lift;
   const oly=mitad===0?'clean':'snatch';
   let h=`<p class="wod">1. Fuerza: ${esc(lname)} ${ola[0]}×${ola[1]} al ${ola[2]}%${kg?` → ${kg} kg`:''}</p><p class="wod">Olímpicos: ${esc(OLY[oly])}${Number(pf.rm[oly])?` → ${Math.round(pf.rm[oly]*0.65/2.5)*2.5} kg`:''}</p>`;
-  if(!rm)h+=`<p class="small">Apunta tu RM de ${esc(lname.toLowerCase())} en "Mi nivel" y te calculo el peso.</p>`;
+  if(!rm)h+=`<p class="small">Apunta tu RM de ${esc(lname.toLowerCase())} en "Nivel" y te calculo el peso.</p>`;
   if(foco.length){
     h+=`<p class="wod">2. Técnica (tus puntos débiles):</p><ul class="list">`+foco.map(m=>`<li><b>${esc(MVi[m]?.nombre||m)}</b><br>${(DRILLS[m]||[]).map(esc).join(' · ')}</li>`).join('')+`</ul>`;
-  }else h+=`<p class="small">Haz el test en "Mi nivel" y te pongo técnica de lo que más te cueste.</p>`;
+  }else h+=`<p class="small">Haz el test en "Nivel" y te pongo técnica de lo que más te cueste.</p>`;
   const mot=MOTOR[F.id]||MOTOR.base;
   h+=`<p class="wod">3. Motor: ${esc(mot[(sem+mitad)%mot.length])}</p>`;
   return h+lauri(`Fase "${esc(F.n)}". Es mi propuesta: si Adri, como coach, prefiere otro esquema, manda él.`);
@@ -921,7 +928,7 @@ function vWod(w){
   <div class="card" style="margin-top:10px"><h2>${esc(w.id)} · ${esc(w.tipo)}</h2>
    <p class="small">${w.cap_min?`Time cap / duración: ${w.cap_min} min · `:''}Puntúa: ${esc(w.puntua)}</p>
    <h3>El workout</h3><p class="wod">${w.rx.texto.map(esc).join('\n')}</p>
-   ${lauri(Object.keys(S.perfiles.mai.niveles).length?(ver.length?`Vuestra versión (la pareja va al ritmo de Mai): ${ver.join('; ')}. Lo demás, tal cual.`:'Con vuestro test, este lo podéis hacer tal cual. ¡A por él!'):'Haced el test en "Mi nivel" y os digo vuestra versión.')}
+   ${lauri(Object.keys(S.perfiles.mai.niveles).length?(ver.length?`Vuestra versión (la pareja va al ritmo de Mai): ${ver.join('; ')}. Lo demás, tal cual.`:'Con vuestro test, este lo podéis hacer tal cual. ¡A por él!'):'Haced el test en "Nivel" y os digo vuestra versión.')}
    <details style="margin-top:8px"><summary class="small" style="cursor:pointer">Cargas y versión adaptada oficial</summary>
    <h3>Cargas del workout</h3>${w.rx.cargas.map(c=>`<div>${cargaTxt(c,me)}</div>`).join('')||'<p class="small">Sin carga.</p>'}
    <h3>Versión adaptada que publicó CrossFit</h3><p class="wod">${w.scaled.texto.map(esc).join('\n')}</p>
@@ -1189,7 +1196,7 @@ function vStats(){
   const sc=pend.filter(t=>scV[t[0]]).sort((a,b)=>scV[b[0]]-scV[a[0]]), rx=pend.filter(t=>!scV[t[0]]).sort((a,b)=>rxV(b[0])-rxV(a[0]));
   return `<div class="card"><h2>Lo que os queda por desbloquear</h2><p class="small">Contando los Open de ${anyo} a 2026 (la versión escalada existe desde 2015).</p>${pend.length?`
    <h3 style="color:var(--gold)">Para el escalado (Scaled)</h3><p class="small">Salen también en la versión escalada del Open: son la prioridad.</p>${sc.length?`<ul class="list">${sc.map(li).join('')}</ul>`:'<p class="muted">Nada pendiente aquí. ¡Muy bien!</p>'}
-   <h3 style="color:var(--mai)">Para el RX</h3><p class="small">Solo en la versión RX: en escalado se cambian por otro movimiento.</p>${rx.length?`<ul class="list">${rx.map(li).join('')}</ul>`:'<p class="muted">Nada pendiente aquí.</p>'}`:'<p class="muted">Mai tiene que hacer el test en "Mi nivel" para ver la lista.</p>'}
+   <h3 style="color:var(--mai)">Para el RX</h3><p class="small">Solo en la versión RX: en escalado se cambian por otro movimiento.</p>${rx.length?`<ul class="list">${rx.map(li).join('')}</ul>`:'<p class="muted">Nada pendiente aquí.</p>'}`:(S.perfiles.mai.nivelOk?'<p class="muted">Según su test, a Mai no le queda nada por desbloquear. ¡Brutal!</p>':'<p class="muted">Mai tiene que hacer su test en "Nivel" para ver la lista.</p>')}
    ${lauri('Adri se adapta al nivel de Mai, así que esta lista marca vuestro ritmo de pareja. Primero lo de escalado, que es lo que más os puede costar en el Open; después, lo de RX.')}</div>${blk('mai')}${blk('adri')}`;
 }
 
@@ -1213,7 +1220,7 @@ function vYo(){
   return `<div class="vcard" style="--c:${P[w].c};max-width:260px;margin:0 auto 14px"><img src="${AV[w+'_card']}" alt="${P[w].n}"><img class="vbadge" src="${w==='mai'?AV.leona:AV.leon}" alt=""><b>${P[w].n}<span>${puntos(w)} pts</span></b></div>
   <div class="card"><h2>Test de nivel de ${P[w].n}</h2>
    ${lauri('Sé sincer@: marca "Me sale" solo si lo cumples hoy, con fatiga normal. Los criterios son míos, no de CrossFit. '+(w==='adri'?'Tú te adaptas al nivel de Mai en los workouts de pareja, pero tu test sirve para tus sesiones de gym.':'Tu test marca la versión de los workouts de pareja.'))}
-   ${testsTiles}</div>
+   ${testsTiles}<div class="row" style="margin-top:12px"><button class="btn pri" data-act="nivelok">✓ Mi nivel está al día</button>${pf.nivelOk?`<span class="small">Revisado el ${new Date(pf.nivelOk).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</span>`:''}</div></div>
   <div class="card"><h2>Tus RM</h2>${rms}<button class="btn pri" data-act="saverm">Guardar RM</button></div>
   <div class="card"><h2>Tu semana</h2><p class="small">Máximo 3 días de box y mínimo 2 de descanso.</p>${dias}
    ${nb>3||nd<2?`<p style="color:var(--bad)">Ahora tienes ${nb} de box y ${nd} de descanso. Ajústalo.</p>`:''}</div>
@@ -1367,9 +1374,10 @@ $('#fab').addEventListener('click',openLauri);
 function countUp(el,v){const from=Number(el.textContent)||0;if(from===v){el.textContent=v;return}const t0=performance.now();const st=n=>{const k=Math.min(1,(n-t0)/700);el.textContent=Math.round(from+(v-from)*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
 function render(){
   for(const w of ['mai','adri']){$('#btn-'+w).classList.toggle('on',S.me===w);countUp($('#pt-'+w),puntos(w))}
+  {const nb=document.querySelector('#tabs button[data-v="yo"]');if(nb)nb.classList.toggle('dot',!!S.me&&!S.perfiles[S.me].nivelOk)}
   const now=new Date(),dd=x=>Math.max(0,Math.ceil((x-now)/864e5));
   $('#count').innerHTML=`<span class="chip">Inscripción parejas: <b>${dd(OPEN_INSC)} días</b></span><span class="chip">Open (17 feb, no oficial): <b>${dd(OPEN_INI)} días</b></span>`;
-  const tmV=$('#v-box').classList.contains('on')&&$('#v-box').innerHTML;if(!(tmV&&TM.run))$('#v-box').innerHTML=vBox();$('#v-hoy').innerHTML=vHoy();$('#v-open').innerHTML=vOpen();$('#v-pique').innerHTML=vPique();$('#v-stats').innerHTML=vStats();$('#v-yo').innerHTML=vYo();calc();if(!TM.run)tmTick();placeTokens();requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.ring .fg').forEach(c=>c.style.strokeDashoffset=c.dataset.off)));
+  const tmV=$('#v-box').classList.contains('on')&&$('#v-box').innerHTML;const G=sinNivel();document.body.classList.toggle('gated',G);if(!(tmV&&TM.run))$('#v-box').innerHTML=G?gateNivel('proponerte WODs'):vBox();$('#v-hoy').innerHTML=vHoy();$('#v-open').innerHTML=G?gateNivel('adaptarte los workouts del Open'):vOpen();$('#v-pique').innerHTML=G?gateNivel('los retos y el camino'):vPique();$('#v-stats').innerHTML=G?gateNivel('tus datos'):vStats();$('#v-yo').innerHTML=vYo();calc();if(!TM.run)tmTick();placeTokens();requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.ring .fg').forEach(c=>c.style.strokeDashoffset=c.dataset.off)));
 }
 function show(v){setTimeout(placeTokens,30);document.body.classList.toggle('compact',v!=='hoy');document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0)}
 $('#av-mai').src=AV.mai;$('#av-adri').src=AV.adri;$('#bd-mai').src=AV.leona;$('#bd-adri').src=AV.leon;$('#lg-leon').src=AV.leon;$('#lg-leona').src=AV.leona;
@@ -1392,6 +1400,7 @@ document.addEventListener('click',async e=>{
     const q=`Plan de ataque para el Open ${w.id} (${w.tipo}${w.cap_min?', '+w.cap_min+' min':''}, puntúa ${w.puntua}). Workout: ${w.rx.texto.join(' / ')}. ${ver.length?'Nuestra versión: '+ver.join('; ')+'.':'Lo hacemos tal cual.'} Dame: 1) estímulo y objetivo realista para nosotros, 2) cómo partir las series de cada movimiento para Mai y para Adri, 3) ritmo por rondas o minutos, 4) cómo repartirlo si lo hacemos en pareja, 5) dos errores que evitar.`;
     openLauri();setTimeout(()=>{const i=$('#lq');if(i){i.value=q;preguntaLauri()}},50);return}
   if(a==='avisos'){t.disabled=true;window.activarAvisos().then(()=>{toast('Hecho: cada mañana te llega la frase de Lauri');render()}).catch(e=>{t.disabled=false;const m=e.message;toast(m==='ios-instalar'?'En iPhone: primero Compartir → Añadir a pantalla de inicio, y abre la app desde ese icono':m==='denegado'?'Has dicho que no a las notificaciones. Actívalas en los ajustes del móvil para esta app':m==='no-soportado'?'Este navegador no admite avisos. Prueba con la app instalada':'No se ha podido activar: '+m)});return}
+  if(a==='log'&&sinNivel()){toast('Primero marca tu nivel');show('yo');return}
   if(a==='log'){openLog({tipo:t.dataset.tipo,wod:t.dataset.wod,titulo:t.dataset.titulo,bench:t.dataset.bench,retest:t.dataset.retest});return}
   if(a==='reto'){openReto();return}
   if(a==='rm'){openRM();return}
@@ -1421,6 +1430,8 @@ document.addEventListener('click',async e=>{
     if(!log.editado&&await saveLog(log)){avisar(log);confeti();setTimeout(()=>subida(log.quien,antes),400);toast(log.pr?'¡Récord personal! Sesión terminada: +'+(PTS[log.tipo]||0)+' puntos':'¡Sesión terminada! +'+(PTS[log.tipo]||0)+' puntos')}return}
   if(a==='savereto'){const v=Number($('#r-v').value);if(!v){toast('Escribe tu marca');return}const log={...F,res:{valor:v},ts:Date.now()};if(await saveLog(log)){$('#sheet').classList.remove('on');toast('Marca apuntada. +'+PTS.reto)}return}
   if(a==='saverm1'){const l=$('#rm-l').value,k=Number($('#rm-k').value);if(!k){toast('Escribe los kg');return}const old=Number(S.perfiles[S.me].rm[l])||0;const log={...F,lift:l,titulo:'RM '+(RMS.find(r=>r[0]===l)||[])[1],res:{kg:k},pr:old>0&&k>old,ts:Date.now()};if(await saveLog(log)){if(k>old){S.perfiles[S.me].rm[l]=k;await savePerfil(S.me)}$('#sheet').classList.remove('on');toast(log.pr?'¡Nuevo RM!':'RM guardado')}return}
+  if(a==='irnivel'){show('yo');return}
+  if(a==='nivelok'){const pf=S.perfiles[S.me];const falta=TEST.filter(([id])=>!nivel(S.me,id)).length;if(falta){toast(`Te faltan ${falta} movimientos por marcar`);show('yo');return}pf.nivelOk=Date.now();render();await savePerfil(S.me);toast('Nivel guardado. Todo se adapta a él.');return}
   if(a==='saverm'){const pf=S.perfiles[S.me];let ch=false;document.querySelectorAll('[data-rm]').forEach(i=>{const v=Number(i.value)||0,old=Number(pf.rm[i.dataset.rm])||0;if(v&&v!==old){pf.rm[i.dataset.rm]=v;ch=true}});if(ch){await savePerfil(S.me);toast('RM guardados')}else toast('Sin cambios');return}
   if(t.dataset.elige){const pf=S.perfiles.mai;pf.eleccion={...(pf.eleccion||{}),[today()]:t.dataset.elige};render();await savePerfil('mai');toast(t.dataset.elige==='sola'?'Apuntado: hoy vas sola':'Apuntado: hoy con Adri');return}
   if(t.dataset.cyc){const pf=S.perfiles[S.me];const cur=nivel(S.me,t.dataset.cyc);const nx=cur==='no'?'casi':cur==='casi'?'si':'no';pf.niveles[t.dataset.cyc]=nx;render();await savePerfil(S.me);return}

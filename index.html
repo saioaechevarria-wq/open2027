@@ -117,7 +117,7 @@ nav.tabs button.on{color:var(--gold)}
   <button data-v="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 10h3v4H2zM19 10h3v4h-3zM5 8h2v8H5zM17 8h2v8h-2zM7 12h10"/></svg>Open</button>
   <button data-v="pique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3a3 3 0 0 0 4 4M19 5h2a3 3 0 0 1-4 4M12 13v4M8 21h8M9 17h6"/></svg>Retos</button>
   <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Datos</button>
-  <button data-v="yo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Mi nivel</button>
+  <button data-v="yo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Nivel</button>
 </nav>
 
 <style>
@@ -317,6 +317,33 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 .lcard{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:end;margin-bottom:8px}
 .lcard img{width:120px;border-radius:12px;border:3px solid var(--gold);display:block}
 .tip{font:600 18px/1.35 Barlow;background:#2a2516;border:1px solid #5b4a1f;border-radius:14px;padding:12px}
+
+/* ---- Rediseño dic 2026: cabecera compacta, tarjetas tranquilas, contraste ---- */
+:root{--dim:#c9bfd6;--gold:#ff3346}
+body{font-size:15px}
+.small{font-size:14px;color:var(--dim)}.muted{font-size:15px;color:var(--dim)}
+nav.tabs button{color:#a49cb3;font-size:11px}
+.card{border:1px solid rgba(255,255,255,.08);box-shadow:none;backdrop-filter:none;background:rgba(18,9,30,.92)}
+.card h2{font-size:18px;text-shadow:none;letter-spacing:.04em}
+.card h3{font-size:14px;text-shadow:none}
+.hero,.card.pri-card{border-color:var(--neon);box-shadow:0 0 22px rgba(255,45,85,.35)}
+body.compact .top{padding:8px 14px}
+body.compact .top .brands,body.compact .top h1,body.compact .top .sub,body.compact .top .count,body.compact .top .mid,body.compact .top .ath>span:not(.avw):not(.pts){display:none}
+body.compact .top .vs{display:flex;justify-content:space-between;align-items:center;margin:0}
+body.compact .top .ath{flex-direction:row;gap:8px;align-items:center}
+body.compact .top .ath img{width:40px;height:40px}
+body.compact .top .ath .badge{display:none}
+body.compact .top .ath b{font-size:14px}
+body.compact .top .ath .pts{font-size:18px}
+body.compact .top .ath .pts::after{content:" pts";font:600 11px Poppins;color:var(--dim)}
+details.yrd{margin:6px 0}details.yrd>summary{list-style:none;cursor:pointer;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.08)}
+details.yrd>summary::-webkit-details-marker{display:none}
+details.yrd>summary::after{content:"▾";float:right;color:var(--dim)}details.yrd:not([open])>summary::after{content:"▸"}
+.ins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.in1{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(10,4,20,.9);font:600 11px/1.2 Poppins;text-align:center;color:#8d85a0;min-height:104px}
+.in1 svg{color:#5d5570}
+.in1 .st{font:800 9px Montserrat;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:#1a1426;color:#8d85a0}
+.in1.ok{color:#fff;border-color:#ffc65c;box-shadow:0 0 14px rgba(255,198,92,.3)}.in1.ok svg{color:#ffc65c;filter:drop-shadow(0 0 5px #ffc65c)}.in1.ok .st{background:#7a5a1d;color:#fff1cf}
 </style>
 <button class="fab" id="fab" aria-label="Hablar con la coach Lauri"><img id="fab-img" alt="Lauri"></button>
 <div class="toast" id="toast" role="status"></div>
@@ -588,6 +615,7 @@ const sesiones=w=>logsOf(w).filter(l=>['box','gym','open','pareja'].includes(l.t
 const meta=w=>Math.max(1,S.perfiles[w].dias.filter(t=>t!=='descanso').length*9);
 function racha(w){const L=sesiones(w),obj=Math.max(1,S.perfiles[w].dias.filter(t=>t!=='descanso').length),c={};for(const l of L)c[weekKey(l.fecha+'T12:00')]=(c[weekKey(l.fecha+'T12:00')]||0)+1;let n=0,k=new Date(weekKey(new Date())+'T12:00');if((c[ymd(k)]||0)<obj)k.setDate(k.getDate()-7);while((c[ymd(k)]||0)>=obj){n++;k.setDate(k.getDate()-7)}return n}
 function nivelDe(n){let r=NIVELES[0];for(const x of NIVELES)if(n>=x[0])r=x;return r}
+const INS_IC={"Primera sesión": "<svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 21V4M5 4h11l-2 4 2 4H5\"/></svg>", "Semana completa": "<svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4\"/></svg>", "3 semanas seguidas": "<svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-5 1-8z\"/></svg>", "Primer WOD en pareja": "<svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"8\" cy=\"8\" r=\"3\"/><circle cx=\"16\" cy=\"8\" r=\"3\"/><path d=\"M2 20a6 6 0 0 1 12 0M10 20a6 6 0 0 1 12 0\"/></svg>", "Pizarra fotografiada": "<svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8h3l2-3h6l2 3h3v12H4z\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/></svg>", "Primer Open repetido": "<svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5\"/></svg>", "Los 4 simulacros": "<svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 3h6M10 3v6l-5 10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2l-5-10V3M7 15h10\"/></svg>", "25 sesiones": "<svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 10a2 2 0 1 1 3 1.7L8 15h4M14 9h3M14 9v3h2a1.5 1.5 0 0 1 0 3h-2\"/></svg>", "Meta cumplida": "<svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 4h10v4a5 5 0 0 1-10 0zM5 5H3a3 3 0 0 0 4 4M19 5h2a3 3 0 0 1-4 4M12 13v4M8 21h8M9 17h6\"/></svg>"};
 function insignias(w){
   const L=sesiones(w), n=L.length, porSem={};
   for(const l of L){const k=weekKey(l.fecha+'T12:00');porSem[k]=(porSem[k]||0)+1}
@@ -840,9 +868,9 @@ function vOpen(){
   return `<div class="ph-strip">Workouts del Open</div>${reg}${clasif27()}${retestCard()}${o27}<div class="card"><h2>Workouts del Open 2011–2026</h2>
    <p class="muted">Los workouts oficiales, con vuestra versión adaptada. Repetidlos y comparad. Lo que más se repite: ${top}.</p>
    ${lauri(S.parejas?'Arriba tenéis las reglas oficiales de parejas.':'En 2027 las parejas hacen los mismos workouts repartiendo el trabajo. En cuanto CrossFit publique las reglas (inscripción: 7 de enero) y cada workout del Open, aparecen aquí solos.')}</div>
-   ${years.map(y=>`<div class="yr">${y}</div>`+WK.filter(w=>w.year===y).map(w=>{
+   ${years.map((y,yi)=>`<details class="yrd"${yi===0?' open':''}><summary class="yr">${y} <span class="small">· ${WK.filter(w=>w.year===y).length} workouts</span></summary>`+WK.filter(w=>w.year===y).map(w=>{
      const hm=logsOf('mai').some(l=>l.wodId===w.id), ha=logsOf('adri').some(l=>l.wodId===w.id);
-     return `<button class="wbtn" data-wod="${esc(w.id)}"><span class="id">${esc(w.id)}</span><span>${esc(w.tipo)}${w.cap_min?` · ${w.cap_min}'`:''}<br><span class="small">${esc(w.rx.texto[0]).slice(0,80)}${w.rx.texto[0].length>80?'…':''}</span><span class="micons">${(w.movimientos||[]).map(m=>LIBi[m]?`<span title="${esc(LIBi[m][1])}">${icon(LIBi[m][3],18)}</span>`:'').join('')}</span></span><span class="dots"><i style="${hm?'background:var(--mai)':''}"></i><i style="${ha?'background:var(--adri)':''}"></i></span></button>`}).join('')).join('')}`;
+     return `<button class="wbtn" data-wod="${esc(w.id)}"><span class="id">${esc(w.id)}</span><span>${esc(w.tipo)}${w.cap_min?` · ${w.cap_min}'`:''}<br><span class="small">${esc(w.rx.texto[0]).slice(0,80)}${w.rx.texto[0].length>80?'…':''}</span><span class="micons">${(w.movimientos||[]).map(m=>LIBi[m]?`<span title="${esc(LIBi[m][1])}">${icon(LIBi[m][3],18)}</span>`:'').join('')}</span></span><span class="dots"><i style="${hm?'background:var(--mai)':''}"></i><i style="${ha?'background:var(--adri)':''}"></i></span></button>`}).join('')+'</details>').join('')}`;
 }
 
 /* ---------- Clasificación Open 2027 (se rellena con lo que registran) ---------- */
@@ -909,7 +937,7 @@ function camino(){
   const W=['mai','adri'];
   const st=W.map(w=>{const n=sesiones(w).length,m=meta(w);return{w,n,m,f:Math.min(1,n/m),lv:nivelDe(n)}});
   const cps=[...Array(9)].map((_,i)=>i/9);
-  const pl=w=>insignias(w).map(([e,t,ok])=>`<span title="${esc(t)}" style="display:inline-flex;align-items:center;gap:4px;margin:3px 4px 0 0;padding:3px 8px;border-radius:999px;font-size:12px;background:${ok?'#2a2516':'#12171a'};border:1px solid ${ok?'#5b4a1f':'var(--line)'};opacity:${ok?1:.45}">${e} ${esc(t)}</span>`).join('');
+  const pl=w=>`<div class="ins">${insignias(w).map(([e,t,ok])=>`<div class="in1${ok?' ok':''}" title="${esc(t)}">${INS_IC[t]||''}<span>${esc(t)}</span><span class="st">${ok?'Conseguida':'Por conseguir'}</span></div>`).join('')}</div>`;
   return `<div class="card"><h2>Camino al Open</h2><p class="small">Cada sesión terminada os acerca. Meta: el Open, el 17 de febrero.</p>
    ${caminoSVG()}
    ${st.map(x=>`<div style="margin-top:12px"><div class="row" style="justify-content:space-between"><b class="who-${x.w}">${P[x.w].n} · ${esc(x.lv[1])}</b><span class="small">${x.n}/${x.m} sesiones</span></div>
@@ -1343,7 +1371,7 @@ function render(){
   $('#count').innerHTML=`<span class="chip">Inscripción parejas: <b>${dd(OPEN_INSC)} días</b></span><span class="chip">Open (17 feb, no oficial): <b>${dd(OPEN_INI)} días</b></span>`;
   const tmV=$('#v-box').classList.contains('on')&&$('#v-box').innerHTML;if(!(tmV&&TM.run))$('#v-box').innerHTML=vBox();$('#v-hoy').innerHTML=vHoy();$('#v-open').innerHTML=vOpen();$('#v-pique').innerHTML=vPique();$('#v-stats').innerHTML=vStats();$('#v-yo').innerHTML=vYo();calc();if(!TM.run)tmTick();placeTokens();requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.ring .fg').forEach(c=>c.style.strokeDashoffset=c.dataset.off)));
 }
-function show(v){setTimeout(placeTokens,30);document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0)}
+function show(v){setTimeout(placeTokens,30);document.body.classList.toggle('compact',v!=='hoy');document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0)}
 $('#av-mai').src=AV.mai;$('#av-adri').src=AV.adri;$('#bd-mai').src=AV.leona;$('#bd-adri').src=AV.leon;$('#lg-leon').src=AV.leon;$('#lg-leona').src=AV.leona;
 for(const w of ['mai','adri'])$('#btn-'+w).addEventListener('click',()=>{S.me=w;LS.set('open27_me',w);render();toast(`Hola, ${P[w].n} 💪`.replace(' 💪',''))});
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});

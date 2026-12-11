@@ -1243,15 +1243,17 @@ function openLog(o){
   if(o.notas)F.notas=o.notas;
   drawForm(w);
 }
+const OPEN_HEAD=w=>`<div class="card" style="margin:0 0 10px;padding:12px"><b>Open ${esc(w.id)}</b> <span class="small">· ${esc(w.tipo||'')}${w.cap_min?` · ${esc(String(w.cap_min))}'`:''}</span><p class="small" style="margin:4px 0 0">El workout ya está guardado: solo apunta tu resultado.</p></div>`;
 function drawForm(w){
+  const conocido=!!(w&&F.wodId&&(F.tipo==='open'||F.tipo==='pareja'));
   const movs=w?w.movimientos:TEST.map(t=>t[0]).concat(['wall_ball','burpee_box_jump_over','bar_facing_burpee']);
   $('#sheet-in').innerHTML=`<h2>${F.editando?'Editar registro':F.tipo==='open'?'Resultado':'Registrar'}</h2>
-  <div class="seg" style="margin-bottom:10px"><button class="${F.modo!=='mano'?'on':''}" data-modo="foto">📸 Foto de la pizarra</button><button class="${F.modo==='mano'?'on':''}" data-modo="mano">✍️ Escribirlo a mano</button></div>
+  ${conocido?OPEN_HEAD(w):`  <div class="seg" style="margin-bottom:10px"><button class="${F.modo!=='mano'?'on':''}" data-modo="foto">📸 Foto de la pizarra</button><button class="${F.modo==='mano'?'on':''}" data-modo="mano">✍️ Escribirlo a mano</button></div>
   ${F.modo!=='mano'?`<label class="btn pri" for="f-foto" style="width:100%;cursor:pointer">${F.foto?'Cambiar foto':'Hacer o elegir foto de la pizarra'}</label><input id="f-foto" type="file" accept="image/*" style="position:absolute;left:-9999px">
    ${F.foto?`<img class="ph" src="${F.foto}" alt="Pizarra">`:''}
    ${S.ai?lauri(F.foto?(F.leido?'He leído la pizarra: revisa abajo el WOD y tu resultado, y corrige lo que haga falta.':(F.errIA?'<span class="warn">'+esc(F.errIA)+'</span><br>':'')+'<button class="btn sm pri" id="f-ia-btn" data-act="ia">'+(F.errIA?'Reintentar':'Lauri, lee la pizarra')+'</button> <span class="small">o escríbelo a mano abajo</span>'):'Haz la foto y la leo yo: te relleno el WOD y, si está apuntado, tu resultado.'):'<p class="small">Escribe abajo el resultado; la foto queda guardada con el entreno.</p>'}`:''}
   <label class="f" for="f-wod">El WOD${F.modo!=='mano'?' (lo rellena Lauri desde la foto)':''}</label><textarea id="f-wod" placeholder="p. ej. 21-15-9 thrusters 30 kg y pull-ups">${esc(F.wod||'')}</textarea>
-  <label class="f" for="f-tit">Nombre corto</label><input id="f-tit" value="${esc(F.titulo)}" placeholder="p. ej. WOD lunes: Fran">
+  <label class="f" for="f-tit">Nombre corto</label><input id="f-tit" value="${esc(F.titulo)}" placeholder="p. ej. WOD lunes: Fran">`}
   <label class="f" for="f-fecha">Fecha</label><input id="f-fecha" type="date" value="${esc(F.fecha)}">
   <label class="f">Resultado</label><div class="g2">
    <div><span class="small">Tiempo (escribe 1234 = 12:34)</span><input id="f-t" inputmode="numeric" placeholder="12:34" value="${esc(F.res.tiempo||'')}"></div>
@@ -1259,14 +1261,14 @@ function drawForm(w){
    <div><span class="small">Reps</span><input id="f-reps" type="number" inputmode="numeric" min="0" value="${esc(F.res.reps||'')}"></div>
    <div><span class="small">Kg</span><input id="f-kg" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(F.res.kg||'')}"></div></div>${(F.tipo==='open'||F.tipo==='pareja')&&F.wodId?`<label class="f" for="f-pos">Puesto en la clasificación oficial (opcional, cuando salga)</label><input id="f-pos" type="number" inputmode="numeric" min="1" value="${esc(F.res.puesto||'')}">`:''}
   <label class="f" for="f-rpe">Esfuerzo (1 = paseo, 10 = a muerte)</label><input id="f-rpe" type="number" inputmode="numeric" min="1" max="10" value="${esc(F.rpe||'')}">
-  <label class="f">Movimientos que has hecho</label>
+  ${conocido?'':`  <label class="f">Movimientos que has hecho</label>
   <div id="f-ejs">${(F.ejercicios||[]).map((e,i)=>{const L=LIBi[e.id]||[e.id,e.id,'','body','reps'];const med=L[4];
     const flds=med==='cardio'?[['metros','Metros'],['cal','Calorías'],['min','Minutos']]:med==='peso'?[['series','Series'],['reps','Reps'],['kg','Kg']]:[['series','Series'],['reps','Reps / seg'],['kg','Lastre kg']];
     return `<div class="ej">${icon(L[3],30)}<b>${esc(L[1])}</b><button class="btn sm" data-ejdel="${i}" aria-label="Quitar">✕</button><div class="f3">${flds.map(([k,n])=>`<input type="number" inputmode="decimal" min="0" step="any" placeholder="${n}" aria-label="${n}" data-ej="${i}|${k}" value="${esc(e[k]??'')}">`).join('')}</div></div>`}).join('')}</div>
   <button class="btn sm${F.picker?' pri':''}" data-act="picker" style="margin-top:8px">${F.picker?'Cerrar lista':'＋ Añadir movimientos'}</button>
   ${F.picker?`<input id="mv-q" placeholder="Buscar: sentadilla, remo, pull…" value="${esc(F.q||'')}" style="margin-top:8px">
    <div class="cats">${['Todos',...CATS].map(c=>`<button class="${(F.cat||'Todos')===c?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-   <div class="mvgrid">${LIB.filter(x=>((F.cat||'Todos')==='Todos'||x[2]===F.cat)&&(!F.q||x[1].toLowerCase().includes(F.q.toLowerCase())||x[0].includes(F.q.toLowerCase()))).map(x=>`<button class="mvt${(F.ejercicios||[]).some(e=>e.id===x[0])?' on':''}" data-addmov="${x[0]}">${icon(x[3])}${esc(x[1])}</button>`).join('')}</div>`:''}
+   <div class="mvgrid">${LIB.filter(x=>((F.cat||'Todos')==='Todos'||x[2]===F.cat)&&(!F.q||x[1].toLowerCase().includes(F.q.toLowerCase())||x[0].includes(F.q.toLowerCase()))).map(x=>`<button class="mvt${(F.ejercicios||[]).some(e=>e.id===x[0])?' on':''}" data-addmov="${x[0]}">${icon(x[3])}${esc(x[1])}</button>`).join('')}</div>`:''}`}
   <label class="f">Cambios de movimiento</label>
   <div id="f-cambios">${F.cambios.map((c,i)=>`<div class="chg">${esc(MVi[c.de]?.nombre||c.de)} → <b>${esc(c.a)}</b> <span class="small">(${c.tipo==='oficial'?'alternativa oficial del Open':'progresión'})</span>
     <div class="row" style="margin-top:6px"><input style="flex:1" type="number" inputmode="numeric" min="0" placeholder="reps hechas (opcional)" data-creps="${i}" value="${esc(c.reps)}"><button class="btn sm" data-cdel="${i}">Quitar</button></div></div>`).join('')}</div>
@@ -1278,7 +1280,7 @@ function drawForm(w){
   $('#sheet').classList.add('on');
 }
 function readForm(){
-  F.titulo=$('#f-tit').value.trim()||F.titulo;F.fecha=$('#f-fecha').value||today();
+  F.titulo=(($('#f-tit')||{}).value||'').trim()||F.titulo;F.fecha=$('#f-fecha').value||today();
   F.res={tiempo:$('#f-t').value.trim(),rondas:$('#f-r').value,reps:$('#f-reps').value,kg:$('#f-kg').value,puesto:($('#f-pos')||{}).value||''};
   F.notas=$('#f-notas').value; F.rpe=$('#f-rpe').value; F.molestia=(($('#f-mol')||{}).value||'').trim(); F.wod=($('#f-wod')||{}).value||F.wod||'';
   document.querySelectorAll('[data-creps]').forEach(i=>{F.cambios[+i.dataset.creps].reps=i.value});
@@ -1425,7 +1427,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.cdel!==undefined){readForm();F.cambios.splice(+t.dataset.cdel,1);drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);return}
   if(t.dataset.sub!==undefined){readForm();const[m,i]=t.dataset.sub.split('|');const s=SUBS[m][+i];F.cambios.push({de:m,a:s[0],tipo:s[1],reps:''});drawForm(F.wodId?allW().find(x=>x.id===F.wodId):null);return}
   if(a==='save'){
-    readForm();const antes=sesiones(F.quien).length;const log={...F,ts:F.ts||Date.now()};delete log.fotoIA;if(F.editando){delete log.editando;log.editado=Date.now()}
+    readForm();if(F.wodId&&(F.tipo==='open'||F.tipo==='pareja')&&!F.res.tiempo&&!F.res.rondas&&!F.res.reps&&!F.res.kg){toast('Apunta tu resultado: tiempo, rondas, reps o kg');return}const antes=sesiones(F.quien).length;const log={...F,ts:F.ts||Date.now()};delete log.fotoIA;if(F.editando){delete log.editando;log.editado=Date.now()}
     if(log.wodId||log.benchId){const prev=S.logs.filter(l=>l.quien===log.quien&&((log.wodId&&l.wodId===log.wodId)||(log.benchId&&l.benchId===log.benchId)));const sc=score(log);if(sc&&prev.length){const best=prev.map(score).filter(Boolean);if(best.length&&(sc.low?sc.v<Math.min(...best.map(b=>b.v)):sc.v>Math.max(...best.map(b=>b.v))))log.pr=true}}
     if(log.editado&&await saveLog(log)){$('#sheet').classList.remove('on');toast('Cambios guardados');render();return}
     if(!log.editado&&await saveLog(log)){avisar(log);confeti();setTimeout(()=>subida(log.quien,antes),400);toast(log.pr?'¡Récord personal! Sesión terminada: +'+(PTS[log.tipo]||0)+' puntos':'¡Sesión terminada! +'+(PTS[log.tipo]||0)+' puntos')}return}
